@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Roulette · 4221-Games</title>
+  <meta name="theme-color" content="#008a3e">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23008a3e'/><text x='50' y='66' font-size='46' font-family='sans-serif' font-weight='700' fill='%23ffffff' text-anchor='middle'>42</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/blackjack.css">
+  <link rel="stylesheet" href="css/roulette.css">
+  <script src="js/theme.js"></script>
+</head>
+<body>
+  <div class="wrap wide">
+    <header class="top slim">
+      <a class="brand" href="./">4221<span>—</span>Games</a>
+      <div class="top-right"><span class="crumb"><a href="./">Spiele</a> / <a href="casino.html">Casino</a> / Roulette</span><button class="theme-btn" data-theme-toggle type="button" aria-label="Farbmodus wechseln"></button></div>
+    </header>
+
+    <main class="bj-main">
+      <p class="note hidden" id="practice">Übungstisch: Es ist keine Online-Verbindung eingerichtet, daher spielst du hier nur auf diesem Gerät.</p>
+      <div class="bj-layout">
+        <section class="bj-table-col">
+          <div class="felt rl-felt">
+            <div class="felt-top">
+              <span class="phase" id="rlStatus">Tisch wird geladen …</span>
+              <span class="countdown hidden" id="countdown">20 s</span>
+              <span class="live-dot"><span class="dot-live" id="rlLive"></span></span>
+            </div>
+            <div class="rl-top">
+              <div class="rl-wheel-wrap">
+                <svg class="rl-wheel" viewBox="-100 -100 200 200" aria-label="Roulette-Rad">
+                  <circle r="99" fill="#5b3a1e"/>
+                  <circle r="96" fill="#3d2512"/>
+                  <g id="wheelRot"></g>
+                  <circle r="30" fill="#7a5a2c"/>
+                  <circle r="22" fill="#c9a44c"/>
+                  <circle id="ball" r="4.2" fill="#fff" stroke="#bbb" stroke-width=".6" style="display:none"/>
+                  <path d="M -6 -101 L 6 -101 L 0 -88 Z" fill="var(--gold)" stroke="#3a2a05" stroke-width=".8"/>
+                </svg>
+                <div class="rl-number" id="rlNumber">–</div>
+              </div>
+              <div class="rl-info">
+                <div class="dealer rl-dealer">
+                  <span class="dealer-label">Croupier</span>
+                  <div class="croupier-say" id="dealerSay" aria-live="polite"></div>
+                </div>
+                <span class="label rl-hl">Letzte Zahlen</span>
+                <div class="rl-history" id="rlHistory"></div>
+                <div class="felt-rules"><span>Europäisches Roulette · eine Null</span><span>Zahl zahlt 35 zu 1</span></div>
+              </div>
+            </div>
+            <div class="rl-board-wrap"><div class="rl-board" id="rlBoard"></div></div>
+          </div>
+          <div class="controls">
+            <div class="ctl-row">
+              <div class="ctl-label" id="rlMyBet">Dein Einsatz <b>0 €</b></div>
+              <div class="bchips" id="rlChips"></div>
+            </div>
+            <div class="ctl-row">
+              <span class="ctl-hint">Chip wählen, dann aufs Feld tippen.</span>
+              <button class="btn" id="rlRepeat" style="margin-left:auto">Wiederholen</button>
+              <button class="btn" id="rlClear">Löschen</button>
+            </div>
+          </div>
+        </section>
+
+        <aside class="bj-side">
+          <div class="side-card wallet" id="wallet"></div>
+          <div class="side-card">
+            <span class="label">Einsätze dieser Runde</span>
+            <div class="lb-list" id="rlPlayers"></div>
+          </div>
+          <div class="side-card">
+            <span class="label">Bestenliste</span>
+            <div class="lb-list" id="lbList"></div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="js/roulette.js"></script>
+</body>
+</html>

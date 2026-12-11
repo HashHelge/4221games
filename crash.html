@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crash · 4221-Games</title>
+  <meta name="theme-color" content="#008a3e">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23008a3e'/><text x='50' y='66' font-size='46' font-family='sans-serif' font-weight='700' fill='%23ffffff' text-anchor='middle'>42</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/blackjack.css">
+  <link rel="stylesheet" href="css/roulette.css">
+  <link rel="stylesheet" href="css/crash.css">
+  <script src="js/theme.js"></script>
+</head>
+<body>
+  <div class="wrap wide">
+    <header class="top slim">
+      <a class="brand" href="./">4221<span>—</span>Games</a>
+      <div class="top-right"><span class="crumb"><a href="./">Spiele</a> / <a href="casino.html">Casino</a> / Crash</span><button class="theme-btn" data-theme-toggle type="button" aria-label="Farbmodus wechseln"></button></div>
+    </header>
+
+    <main class="bj-main">
+      <p class="note hidden" id="practice">Übungstisch: Es ist keine Online-Verbindung eingerichtet, daher spielst du hier nur auf diesem Gerät.</p>
+      <div class="bj-layout">
+        <section class="bj-table-col">
+          <div class="cr-stage">
+            <div class="cr-head">
+              <div class="cr-history" id="crHistory"></div>
+              <div class="dealer cr-dealer">
+                <div class="croupier-say" id="dealerSay" aria-live="polite"></div>
+              </div>
+            </div>
+            <div class="cr-chart">
+              <canvas id="crCanvas"></canvas>
+              <div class="cr-horse" id="crHorse"></div>
+              <div class="cr-mult" id="crMult"></div>
+            </div>
+            <div class="cr-foot">
+              <span>Das Pferd galoppiert, der Multiplikator steigt. Zahl aus, bevor es stürzt.</span>
+            </div>
+          </div>
+          <div class="controls" id="crControls"><div class="ctl-msg">Tisch wird geladen …</div></div>
+        </section>
+
+        <aside class="bj-side">
+          <div class="side-card wallet" id="wallet"></div>
+          <div class="side-card">
+            <span class="label">Im Rennen</span>
+            <div class="lb-list" id="crPlayers"></div>
+          </div>
+          <div class="side-card">
+            <span class="label">Bestenliste</span>
+            <div class="lb-list" id="lbList"></div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="js/crash.js"></script>
+</body>
+</html>

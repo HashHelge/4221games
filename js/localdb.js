@@ -2,7 +2,8 @@
 // Nur für Blackjack, wenn keine Online-Verbindung eingerichtet ist. Daten bleiben auf diesem Gerät.
 
 const KEY = "4221-localdb";
-const PK = { profiles: ["id"], bj_seats: ["seat"], bj_state: ["id"], bj_actions: ["id"], bj_payouts: ["round", "pid"], pk_seats: ["seat"], pk_state: ["id"], pk_actions: ["id"] };
+const PK = { profiles: ["id"], bj_seats: ["seat"], bj_state: ["id"], bj_actions: ["id"], bj_payouts: ["round", "pid"], pk_seats: ["seat"], pk_state: ["id"], pk_actions: ["id"],
+  casino_state: ["id"], casino_present: ["game", "pid"], casino_actions: ["id"] };
 const SEATS_T = ["bj_seats", "pk_seats"];
 const iso = () => new Date().toISOString();
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
@@ -14,7 +15,8 @@ function berlin(d = new Date()) {
 const period = () => { const b = berlin(); return `${b.date}-${b.hour >= 12 ? 2 : 1}`; };
 
 let db = { profiles: [], bj_seats: [], bj_state: [{ id: "main", host: null, version: 0, state: {}, updated_at: iso() }], bj_actions: [], bj_payouts: [],
-  pk_seats: [], pk_state: [{ id: "main", host: null, version: 0, state: {}, updated_at: iso() }], pk_actions: [] };
+  pk_seats: [], pk_state: [{ id: "main", host: null, version: 0, state: {}, updated_at: iso() }], pk_actions: [],
+  casino_state: ["roulette", "crash"].map((id) => ({ id, host: null, version: 0, state: {}, updated_at: iso() })), casino_present: [], casino_actions: [] };
 try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved?.profiles) db.profiles = saved.profiles; } catch { /* egal */ }
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ profiles: db.profiles })); } catch { /* egal */ } };
 
@@ -30,7 +32,8 @@ function emit(table, type, row) {
 function defaults(t) {
   if (t === "profiles") return { flair: null, avatar: null, balance: 1000, last_claim: period(), trash_day: null, trash_count: 0, created_at: iso(), updated_at: iso() };
   if (SEATS_T.includes(t)) return { sat_at: iso(), last_seen: iso() };
-  if (t === "bj_actions" || t === "pk_actions") return { id: uid(), created_at: iso() };
+  if (t === "bj_actions" || t === "pk_actions" || t === "casino_actions") return { id: uid(), created_at: iso(), data: null };
+  if (t === "casino_present") return { last_seen: iso() };
   return {};
 }
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -41,6 +44,7 @@ class Q {
   insert(p) { this.op = "insert"; this.p = p; return this; }
   update(p) { this.op = "update"; this.p = p; return this; }
   delete() { this.op = "delete"; return this; }
+  upsert(p) { this.op = "upsert"; this.p = p; return this; }
   eq(c, v) { this.f.push([c, v]); return this; }
   is(c, v) { this.f.push([c, v]); return this; }
   order(c, o) { this.o = [c, o?.ascending !== false]; return this; }
@@ -59,11 +63,15 @@ class Q {
       const dup = T.some((r) => PK[this.t].every((k) => r[k] === row[k])) || (SEATS_T.includes(this.t) && T.some((r) => r.pid === row.pid));
       if (dup) return { data: null, error: { code: "23505", message: "duplicate" } };
       T.push(row); rows = [clone(row)]; emit(this.t, "INSERT", row);
+    } else if (this.op === "upsert") {
+      const ex = T.find((r) => PK[this.t].every((k) => r[k] === this.p[k]));
+      if (ex) { Object.assign(ex, this.p); if (this.t === "casino_present") ex.last_seen = iso(); rows = [clone(ex)]; emit(this.t, "UPDATE", ex); }
+      else { const row = { ...defaults(this.t), ...this.p }; T.push(row); rows = [clone(row)]; emit(this.t, "INSERT", row); }
     } else if (this.op === "update") {
       rows = [];
       for (const r of T.filter(m)) {
         Object.assign(r, this.p);
-        if (SEATS_T.includes(this.t)) r.last_seen = iso(); else r.updated_at = iso();
+        if (SEATS_T.includes(this.t) || this.t === "casino_present") r.last_seen = iso(); else r.updated_at = iso();
         rows.push(clone(r)); emit(this.t, "UPDATE", r);
       }
     } else {
@@ -89,6 +97,13 @@ function rpc(name, a = {}) {
       ps.host = a.p_id; ps.version++; ps.updated_at = iso(); emit("pk_state", "UPDATE", ps);
     }
     data = clone(ps);
+  } else if (name === "casino_takeover") {
+    const cs = db.casino_state.find((x) => x.id === a.p_game);
+    const here = (id) => db.casino_present.some((x) => x.game === a.p_game && x.pid === id && Date.now() - Date.parse(x.last_seen) < 30000);
+    if (cs && here(a.p_id) && (!cs.host || cs.host === a.p_id || !here(cs.host) || Date.now() - Date.parse(cs.updated_at) > 10000)) {
+      cs.host = a.p_id; cs.version++; cs.updated_at = iso(); emit("casino_state", "UPDATE", cs);
+    }
+    data = cs ? clone(cs) : null;
   } else if (name === "casino_tip") {
     const p = prof(a.p_id);
     if (p && p.balance >= 50) { p.balance -= 50; touchProfile(p); data = { ok: true, balance: p.balance }; } else data = { ok: false };

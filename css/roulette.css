@@ -1,0 +1,61 @@
+/* ───────── Roulette (baut auf blackjack.css auf) ───────── */
+:root { --rl-red: #c0282d; --rl-black: #1c1c1c; --rl-green: #0f7a3e; }
+.rl-felt { border-radius: 28px; min-height: 0; gap: 14px; }
+.rl-top { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr); gap: 24px; align-items: center; }
+@media (max-width: 640px) { .rl-top { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 12px; } }
+.rl-wheel-wrap { position: relative; width: 100%; max-width: 280px; aspect-ratio: 1; }
+.rl-wheel { width: 100%; height: 100%; display: block; filter: drop-shadow(0 14px 24px rgba(0, 0, 0, .45)); }
+.rl-number {
+  position: absolute; left: 50%; top: 50%; width: 22%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: clamp(18px, 3vw, 26px);
+  color: #fff; background: rgba(0, 0, 0, .25); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5); font-variant-numeric: tabular-nums;
+}
+.rl-number.red { background: var(--rl-red); } .rl-number.black { background: var(--rl-black); } .rl-number.green { background: var(--rl-green); }
+.rl-number.fresh { animation: pop .5s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes pop { from { transform: translate(-50%, -50%) scale(.4); } to { transform: translate(-50%, -50%) scale(1); } }
+.rl-info { display: flex; flex-direction: column; gap: 10px; min-width: 0; width: 100%; }
+.rl-dealer { min-height: 0; align-items: flex-start; }
+.rl-dealer .croupier-say { left: 90px; top: -10px; }
+.rl-hl { color: var(--felt-ink); opacity: .7; }
+.rl-history { display: flex; flex-wrap: wrap; gap: 5px; min-height: 30px; }
+.rl-h { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .35); font-variant-numeric: tabular-nums; }
+.rl-h.red { background: var(--rl-red); } .rl-h.black { background: var(--rl-black); } .rl-h.green { background: var(--rl-green); }
+.rl-h:first-child { transform: scale(1.15); box-shadow: 0 0 0 2px var(--gold); }
+
+.rl-board-wrap { overflow-x: auto; padding-bottom: 4px; }
+.rl-board {
+  display: grid; grid-template-columns: 1.1fr repeat(12, minmax(30px, 1fr)) minmax(34px, 1fr);
+  grid-template-rows: repeat(3, 44px) 38px 38px; gap: 3px; min-width: 520px;
+}
+.rl-cell {
+  grid-area: var(--h); position: relative; border: 1.5px solid rgba(255, 255, 255, .55); border-radius: 4px; background: transparent;
+  color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center;
+  font-variant-numeric: tabular-nums; transition: filter .15s, box-shadow .15s;
+}
+.rl-cell.red { background: var(--rl-red); } .rl-cell.black { background: var(--rl-black); } .rl-cell.green { background: var(--rl-green); }
+.rl-cell.out { background: rgba(0, 0, 0, .15); font-size: 13px; }
+.rl-cell:hover:not(:disabled) { filter: brightness(1.25); box-shadow: 0 0 0 2px var(--gold); z-index: 2; }
+.rl-cell:disabled { cursor: default; }
+.rl-cell.win { box-shadow: 0 0 0 3px var(--gold), 0 0 18px rgba(242, 193, 78, .8); z-index: 3; }
+.diamond { width: 16px; height: 16px; transform: rotate(45deg); display: inline-block; border: 1.5px solid #fff; }
+.diamond.red { background: var(--rl-red); } .diamond.black { background: var(--rl-black); }
+.rl-chip {
+  position: absolute; right: -6px; top: -8px; z-index: 4; min-width: 22px; height: 22px; padding: 0 4px; border-radius: 999px; border: 1.5px solid rgba(0, 0, 0, .25);
+  background: #fff; color: #222; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .35); pointer-events: none;
+}
+.rl-chip.mine { background: var(--gold); color: #3a2a05; }
+.bchip.sel { box-shadow: inset 0 0 0 4px rgba(255, 255, 255, .5), 0 0 0 3px var(--accent); transform: translateY(-3px); }
+.rl-player { display: flex; align-items: center; gap: 10px; padding: 4px 6px; }
+.rl-player .pos { color: var(--accent); } .rl-player .neg { color: var(--danger); }
+
+/* Hochkant-Setzfeld auf schmalen Bildschirmen */
+@media (max-width: 640px) {
+  .rl-board-wrap { overflow: visible; }
+  .rl-board { grid-template-columns: 52px repeat(3, minmax(0, 1fr)) 52px; grid-template-rows: 40px repeat(12, 34px) 36px; min-width: 0; }
+  .rl-cell { grid-area: var(--v); font-size: 13px; }
+  .rl-cell.out { font-size: 11px; writing-mode: vertical-rl; }
+  .rl-cell[data-k^="c"] { writing-mode: horizontal-tb; }
+  .rl-wheel-wrap { max-width: 230px; }
+  .rl-dealer .croupier-say { left: auto; right: 0; top: -40px; }
+}

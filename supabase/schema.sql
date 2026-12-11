@@ -409,3 +409,93 @@ end $$;
 revoke execute on function public.admin_ok(text) from anon, authenticated, public;
 grant execute on function public.admin_login(text), public.admin_rename(text, text, text),
   public.admin_set_balance(text, text, integer), public.admin_delete(text, text) to anon, authenticated;
+
+-- ═════════════════════════════════════════════════════════════
+--  Roulette & Crash (gemeinsame Tische ohne feste Plätze)
+-- ═════════════════════════════════════════════════════════════
+create table if not exists public.casino_state (
+  id         text primary key,                 -- 'roulette' | 'crash'
+  host       text,
+  version    integer not null default 0,
+  state      jsonb not null default '{}',
+  updated_at timestamptz not null default now()
+);
+insert into public.casino_state (id) values ('roulette'), ('crash') on conflict do nothing;
+
+create table if not exists public.casino_present (
+  game      text not null,
+  pid       text not null,
+  last_seen timestamptz not null default now(),
+  primary key (game, pid)
+);
+
+create table if not exists public.casino_actions (
+  id         uuid primary key default gen_random_uuid(),
+  game       text not null,
+  round      bigint not null,
+  pid        text not null,
+  type       text not null,
+  amount     integer,
+  data       jsonb,
+  created_at timestamptz not null default now()   -- Serverzeit: wichtig fürs Auszahlen bei Crash
+);
+create index if not exists casino_actions_round on public.casino_actions (game, round, created_at);
+
+create or replace function public.bj_touch() returns trigger language plpgsql as $$
+begin
+  if tg_table_name in ('bj_seats', 'pk_seats', 'casino_present') then new.last_seen := now(); else new.updated_at := now(); end if;
+  return new;
+end $$;
+drop trigger if exists bj_touch on public.casino_state;
+create trigger bj_touch before update on public.casino_state for each row execute function public.bj_touch();
+drop trigger if exists bj_touch on public.casino_present;
+create trigger bj_touch before update on public.casino_present for each row execute function public.bj_touch();
+
+create or replace function public.casino_takeover(p_game text, p_id text) returns public.casino_state language plpgsql as $$
+declare r public.casino_state;
+begin
+  update public.casino_state set host = p_id, version = version + 1
+   where id = p_game
+     and exists (select 1 from public.casino_present where game = p_game and pid = p_id and last_seen > now() - interval '30 seconds')
+     and (host is null or host = p_id
+          or not exists (select 1 from public.casino_present cp where cp.game = p_game and cp.pid = casino_state.host and cp.last_seen > now() - interval '30 seconds')
+          or updated_at < now() - interval '10 seconds')
+  returning * into r;
+  if r.id is null then select * into r from public.casino_state where id = p_game; end if;
+  return r;
+end $$;
+
+grant select, insert, update, delete on public.casino_state, public.casino_present, public.casino_actions to anon, authenticated;
+grant execute on function public.casino_takeover(text, text) to anon, authenticated;
+alter table public.casino_state   enable row level security;
+alter table public.casino_present enable row level security;
+alter table public.casino_actions enable row level security;
+do $$
+declare t text;
+begin
+  foreach t in array array['casino_state', 'casino_present', 'casino_actions'] loop
+    execute format('drop policy if exists "open read"   on public.%I', t);
+    execute format('drop policy if exists "open insert" on public.%I', t);
+    execute format('drop policy if exists "open update" on public.%I', t);
+    execute format('drop policy if exists "open delete" on public.%I', t);
+    execute format('create policy "open read"   on public.%I for select to anon, authenticated using (true)', t);
+    execute format('create policy "open insert" on public.%I for insert to anon, authenticated with check (true)', t);
+    execute format('create policy "open update" on public.%I for update to anon, authenticated using (true) with check (true)', t);
+    execute format('create policy "open delete" on public.%I for delete to anon, authenticated using (true)', t);
+    begin
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    exception when duplicate_object then null;
+    end;
+  end loop;
+end $$;
+
+-- Gelöschte Konten auch aus Roulette/Crash entfernen
+create or replace function public.admin_delete(p_pin text, p_id text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.admin_ok(p_pin) then raise exception 'Falsche PIN'; end if;
+  delete from public.bj_seats where pid = p_id;
+  delete from public.pk_seats where pid = p_id;
+  delete from public.casino_present where pid = p_id;
+  delete from public.profiles where id = p_id;
+end $$;

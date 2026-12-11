@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Casino · 4221-Games</title>
+  <meta name="theme-color" content="#008a3e">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23008a3e'/><text x='50' y='66' font-size='46' font-family='sans-serif' font-weight='700' fill='%23ffffff' text-anchor='middle'>42</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/blackjack.css">
+  <link rel="stylesheet" href="css/casino.css">
+  <script src="js/theme.js"></script>
+</head>
+<body>
+  <div class="wrap wide">
+    <header class="top slim">
+      <a class="brand" href="./">4221<span>—</span>Games</a>
+      <div class="top-right"><span class="crumb"><a href="./">Spiele</a> / Casino</span><button class="theme-btn" data-theme-toggle type="button" aria-label="Farbmodus wechseln"></button></div>
+    </header>
+    <main class="bj-main">
+      <div class="bj-layout">
+        <section class="stack" style="gap:16px;min-width:0">
+          <div>
+            <h1 class="title" style="margin:0">Casino</h1>
+            <p class="sub" style="margin:6px 0 0">Ein Konto für alle Tische. Spielgeld, echter Ruhm.</p>
+          </div>
+          <div class="cs-grid">
+            <a class="cs-tile" href="blackjack.html">
+              <div class="cs-art cs-bj"><span class="mini-card">A<i>♠</i></span><span class="mini-card red">K<i>♥</i></span></div>
+              <div class="cs-text"><h2>Blackjack</h2><p>Gegen den Croupier, bis zu 5 am Tisch.</p><span class="cs-live" data-live="bj">…</span></div>
+            </a>
+            <a class="cs-tile" href="poker.html">
+              <div class="cs-art cs-pk"><span class="mini-card">Q<i>♦</i></span><span class="mini-card red">Q<i>♥</i></span><span class="mini-chip"></span></div>
+              <div class="cs-text"><h2>Poker</h2><p>Texas Hold'em gegeneinander, ab 2 Spielern.</p><span class="cs-live" data-live="pk">…</span></div>
+            </a>
+            <a class="cs-tile" href="roulette.html">
+              <div class="cs-art cs-rl"><span class="mini-wheel"></span></div>
+              <div class="cs-text"><h2>Roulette</h2><p>Alle setzen, eine Kugel entscheidet.</p><span class="cs-live" data-live="roulette">…</span></div>
+            </a>
+            <a class="cs-tile" href="crash.html">
+              <div class="cs-art cs-cr" id="csHorse"></div>
+              <div class="cs-text"><h2>Crash</h2><p>Das grüne Pferd rennt – zahl aus, bevor es stürzt.</p><span class="cs-live" data-live="crash">…</span></div>
+            </a>
+          </div>
+        </section>
+        <aside class="bj-side">
+          <div class="side-card wallet" id="wallet"></div>
+          <div class="side-card">
+            <span class="label">Bestenliste</span>
+            <div class="lb-list" id="lbList"></div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="js/casino-hub.js"></script>
+</body>
+</html>

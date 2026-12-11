@@ -11,6 +11,9 @@ Kleine Spieleseite für die Abteilung. Reines HTML/CSS/JS ohne Build-Schritt, l�
   - Chat mit Emotes (online)
   - **Kollegen-Bots** ohne Zeitlimit, z. B. der „Denkorsch Bot“ nach Dennis' Lichess-Partien
   - LVM-Logo auf dem grünen Eckfeld (Datei `img/lvm-logo.png`)
+- **Casino** (`casino.html`): Blackjack, Poker, Roulette und Crash mit einem gemeinsamen Konto und einer Bestenliste.
+- **Roulette**: europäisch (eine Null), ein Tisch für alle ohne Plätze. Zahlen (35:1), Rot/Schwarz, Gerade/Ungerade, 1–18/19–36 (1:1), Dutzende und Kolonnen (2:1). Countdown startet mit dem ersten Einsatz.
+- **Crash**: Ein grünes Pferd galoppiert, der Multiplikator steigt, bis es stürzt. Auszahlen per Knopf oder automatisch bei einem gewählten Multiplikator. Der Sturzpunkt bleibt bis zum Sturz geheim; beim Auszahlen zählt die Serverzeit des Klicks.
 - **Blackjack**: ein Tisch für alle mit 5 Plätzen – hinsetzen und mitspielen, ohne Code.
   - 1.000 € Startguthaben, alle 12 Stunden (0 und 12 Uhr) 1.000 € abholbar (nicht ansammelbar)
   - Einsätze 10 / 50 / 100 / 200 / 500, Regeln: 6 Decks, Dealer steht auf 17, Blackjack zahlt 3:2, Verdoppeln und Teilen
@@ -88,6 +91,11 @@ poker.html, js/poker.js  Poker-Tisch
 js/pokerlogic.js         Poker-Regeln (Setzrunden, Seitentöpfe)
 js/pokereval.js          Poker-Handbewertung
 js/casino.js             Trinkgeld für den Croupier
+casino.html              Casino-Übersicht (js/casino-hub.js, css/casino.css)
+roulette.html            Roulette (js/roulette.js, css/roulette.css)
+crash.html               Crash (js/crash.js, css/crash.css, js/horse.js = das Pferd)
+js/room.js               Gemeinsamer Tisch ohne Plätze (Roulette, Crash)
+js/wallet.js             Konto-Karte, Bonus, Namensabfrage
 admin.html, js/admin.js  Admin-Tool (nicht verlinkt)
 js/localdb.js            Übungsmodus für Blackjack ohne Supabase
 js/profile.js            Profil, Bestenliste
