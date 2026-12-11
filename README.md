@@ -11,6 +11,12 @@ Kleine Spieleseite für die Abteilung. Reines HTML/CSS/JS ohne Build-Schritt, l�
   - Chat mit Emotes (online)
   - **Kollegen-Bots** ohne Zeitlimit, z. B. der „Denkorsch Bot“ nach Dennis' Lichess-Partien
   - LVM-Logo auf dem grünen Eckfeld (Datei `img/lvm-logo.png`)
+- **Blackjack**: ein Tisch für alle mit 5 Plätzen – hinsetzen und mitspielen, ohne Code.
+  - 1.000 € Startguthaben, alle 12 Stunden (0 und 12 Uhr) 1.000 € abholbar (nicht ansammelbar)
+  - Einsätze 10 / 50 / 100 / 200 / 500, Regeln: 6 Decks, Dealer steht auf 17, Blackjack zahlt 3:2, Verdoppeln und Teilen
+  - Bestenliste mit Krone für Platz 1, ein versteckter Mülleimer für Pleitegeier
+  - Den Dealer spielt automatisch der Browser eines Spielers am Tisch
+- **Profil** (Startseite): Name, Flair-Emoji und Profilbild, gilt für alle Spiele
 - **Imposter**:
   - *Online*: Jede:r spielt am eigenen Handy. Raum erstellen, Code teilen, Rolle erscheint auf dem eigenen Gerät, Abstimmung im Spiel.
   - *Ein Handy*: Pass-and-Play, das Gerät geht reihum.
@@ -74,6 +80,11 @@ js/config.js             Supabase-Zugangsdaten
 js/common.js             Hilfsfunktionen
 js/schach.js             Schach
 js/imposter.js           Imposter, ein Handy
+js/blackjack.js          Blackjack (Tisch, Dealer, Auszahlung)
+js/localdb.js            Übungsmodus für Blackjack ohne Supabase
+js/profile.js            Profil, Bestenliste
+js/home.js               Startseite mit Profil-Editor
+css/blackjack.css        Design des Blackjack-Tischs
 js/imposter-online.js    Imposter, online
 js/woerter.js            Wortpaare
 supabase/schema.sql      Datenbank-Setup
@@ -96,3 +107,10 @@ Ein Bot spielt in bekannten Stellungen die Züge der Person aus ihren Lichess-Pa
 - **Sprüche ändern:** in `js/bots.js` unter `say` (Begrüßung, Sieg, Niederlage, Remis) und `intro`.
 - **Neuen Bot hinzufügen:** Partien als PGN von Lichess herunterladen (ohne Bullet) und an Claude geben. Daraus entsteht eine Datei `bots/name.json`, dazu kommt ein Eintrag in `js/bots.js`.
 - Stockfish wird beim ersten Bot-Spiel von cdnjs.cloudflare.com geladen. Ist das blockiert, spielt eine eingebaute, schwächere Ersatz-Engine.
+
+## Blackjack – gut zu wissen
+
+- Das Profil hängt am Browser. Wer auf einem anderen Gerät weiterspielen will: Startseite → Profil bearbeiten → „Auf anderem Gerät weiterspielen“ → Link dort öffnen.
+- Bonus und Mülleimer prüft die Datenbank mit der Serverzeit (deutsche Zeit), Auszahlungen werden pro Runde nur einmal gebucht.
+- Wer technisch versiert ist, könnte im Browser die nächste Karte sehen oder am Kontostand drehen. Für ein Büro-Spiel mit Spielgeld ist das in Ordnung.
+- Kontostände zurücksetzen (in Supabase, SQL Editor): `update public.profiles set balance = 1000;`

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blackjack · 4221-Games</title>
+  <meta name="theme-color" content="#008a3e">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23008a3e'/><text x='50' y='66' font-size='46' font-family='sans-serif' font-weight='700' fill='%23ffffff' text-anchor='middle'>42</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/blackjack.css">
+  <script src="js/theme.js"></script>
+</head>
+<body>
+  <div class="wrap wide">
+    <header class="top slim">
+      <a class="brand" href="./">4221<span>—</span>Games</a>
+      <div class="top-right"><span class="crumb"><a href="./">Spiele</a> / Blackjack</span><button class="theme-btn" data-theme-toggle type="button" aria-label="Farbmodus wechseln"></button></div>
+    </header>
+
+    <main class="bj-main">
+      <p class="note hidden" id="practice">Übungstisch: Es ist keine Online-Verbindung eingerichtet, daher spielst du hier nur auf diesem Gerät. Auf der echten Seite sitzen alle am selben Tisch.</p>
+      <div class="bj-layout">
+        <section class="bj-table-col">
+          <div class="felt">
+            <div class="felt-top">
+              <span class="phase" id="phase">…</span>
+              <span class="countdown hidden" id="countdown">15 s</span>
+              <span class="live-dot"><span class="dot-live" id="bjLive"></span></span>
+            </div>
+            <div class="dealer">
+              <div class="dealer-cards" id="dealerCards"></div>
+              <span class="dealer-total hidden" id="dealerTotal">0</span>
+              <span class="dealer-label">Dealer</span>
+            </div>
+            <div class="felt-rules">
+              <span>Blackjack zahlt 3 zu 2</span>
+              <span>Dealer steht auf 17</span>
+            </div>
+            <div class="seats" id="seats"></div>
+            <div class="felt-foot">
+              <span id="shoeInfo"></span>
+              <button class="trash" id="trash" type="button" aria-label="Mülleimer">🗑️</button>
+            </div>
+          </div>
+          <div class="controls" id="controls"><div class="ctl-msg">Tisch wird geladen …</div></div>
+        </section>
+
+        <aside class="bj-side">
+          <div class="side-card wallet" id="wallet"></div>
+          <div class="side-card">
+            <span class="label">Bestenliste</span>
+            <div class="lb-list" id="lbList"></div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal hidden" id="nameDialog">
+    <form class="panel stack" id="nameForm" style="gap:14px;width:min(420px,92vw)">
+      <h2 style="margin:0;font-size:22px;letter-spacing:-0.02em">Wie heißt du?</h2>
+      <p style="margin:0;color:var(--muted);font-size:14px">So erscheinst du am Tisch und in der Bestenliste. Profilbild und mehr kannst du später auf der Startseite einstellen.</p>
+      <input type="text" id="ndName" maxlength="20" placeholder="z. B. Anna" autocomplete="nickname" required>
+      <span class="label">Flair</span>
+      <div class="flair-grid" id="ndFlairs"></div>
+      <div class="row" style="justify-content:flex-end">
+        <button type="button" class="btn ghost" id="ndCancel">Abbrechen</button>
+        <button type="submit" class="btn primary">Hinsetzen</button>
+      </div>
+    </form>
+  </div>
+
+  <script type="module" src="js/blackjack.js"></script>
+</body>
+</html>

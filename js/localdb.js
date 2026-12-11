@@ -1,0 +1,124 @@
+// Übungsmodus ohne Supabase: eine kleine Datenbank im Browser mit derselben Bedienung.
+// Nur für Blackjack, wenn keine Online-Verbindung eingerichtet ist. Daten bleiben auf diesem Gerät.
+
+const KEY = "4221-localdb";
+const PK = { profiles: ["id"], bj_seats: ["seat"], bj_state: ["id"], bj_actions: ["id"], bj_payouts: ["round", "pid"] };
+const iso = () => new Date().toISOString();
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
+
+function berlin(d = new Date()) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(d).map((p) => [p.type, p.value]));
+  return { date: `${parts.year}-${parts.month}-${parts.day}`, hour: +parts.hour };
+}
+const period = () => { const b = berlin(); return `${b.date}-${b.hour >= 12 ? 2 : 1}`; };
+
+let db = { profiles: [], bj_seats: [], bj_state: [{ id: "main", host: null, version: 0, state: {}, updated_at: iso() }], bj_actions: [], bj_payouts: [] };
+try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved?.profiles) db.profiles = saved.profiles; } catch { /* egal */ }
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ profiles: db.profiles })); } catch { /* egal */ } };
+
+const listeners = [];
+function emit(table, type, row) {
+  for (const l of listeners) {
+    if (l.table !== table || (l.event !== "*" && l.event !== type)) continue;
+    if (l.filter) { const [c, v] = l.filter.split("=eq."); if (String(row[c]) !== v) continue; }
+    setTimeout(() => l.cb({ new: { ...row }, eventType: type }), 0);
+  }
+}
+
+function defaults(t) {
+  if (t === "profiles") return { flair: null, avatar: null, balance: 1000, last_claim: period(), trash_day: null, trash_count: 0, created_at: iso(), updated_at: iso() };
+  if (t === "bj_seats") return { sat_at: iso(), last_seen: iso() };
+  if (t === "bj_actions") return { id: uid(), created_at: iso() };
+  return {};
+}
+const clone = (x) => JSON.parse(JSON.stringify(x));
+
+class Q {
+  constructor(t) { this.t = t; this.op = "select"; this.f = []; }
+  select() { if (this.op !== "select") this.ret = true; return this; }
+  insert(p) { this.op = "insert"; this.p = p; return this; }
+  update(p) { this.op = "update"; this.p = p; return this; }
+  delete() { this.op = "delete"; return this; }
+  eq(c, v) { this.f.push([c, v]); return this; }
+  is(c, v) { this.f.push([c, v]); return this; }
+  order(c, o) { this.o = [c, o?.ascending !== false]; return this; }
+  limit(n) { this.l = n; return this; }
+  maybeSingle() { this.single = true; return this; }
+  then(res, rej) { return Promise.resolve().then(() => this.run()).then(res, rej); }
+  run() {
+    const T = db[this.t], m = (r) => this.f.every(([c, v]) => r[c] === v || (v === null && r[c] == null));
+    let rows;
+    if (this.op === "select") {
+      rows = T.filter(m).map(clone);
+      if (this.o) rows.sort((a, b) => (a[this.o[0]] > b[this.o[0]] ? 1 : -1) * (this.o[1] ? 1 : -1));
+      if (this.l) rows = rows.slice(0, this.l);
+    } else if (this.op === "insert") {
+      const row = { ...defaults(this.t), ...this.p };
+      const dup = T.some((r) => PK[this.t].every((k) => r[k] === row[k])) || (this.t === "bj_seats" && T.some((r) => r.pid === row.pid));
+      if (dup) return { data: null, error: { code: "23505", message: "duplicate" } };
+      T.push(row); rows = [clone(row)]; emit(this.t, "INSERT", row);
+    } else if (this.op === "update") {
+      rows = [];
+      for (const r of T.filter(m)) {
+        Object.assign(r, this.p);
+        if (this.t === "bj_seats") r.last_seen = iso(); else r.updated_at = iso();
+        rows.push(clone(r)); emit(this.t, "UPDATE", r);
+      }
+    } else {
+      rows = T.filter(m).map(clone);
+      db[this.t] = T.filter((r) => !m(r));
+      rows.forEach((r) => emit(this.t, "DELETE", r));
+    }
+    if (this.t === "profiles" && this.op !== "select") persist();
+    return { data: this.single ? rows[0] ?? null : rows, error: null };
+  }
+}
+
+function rpc(name, a = {}) {
+  const st = db.bj_state[0];
+  const prof = (id) => db.profiles.find((p) => p.id === id);
+  const touchProfile = (p) => { p.updated_at = iso(); emit("profiles", "UPDATE", p); persist(); };
+  let data = null;
+  if (name === "bj_now") data = Date.now();
+  else if (name === "bj_takeover") {
+    const seated = (id) => db.bj_seats.some((s) => s.pid === id);
+    if (seated(a.p_id) && (!st.host || st.host === a.p_id || !seated(st.host) || Date.now() - Date.parse(st.updated_at) > 10000)) {
+      st.host = a.p_id; st.version++; st.updated_at = iso(); emit("bj_state", "UPDATE", st);
+    }
+    data = clone(st);
+  } else if (name === "bj_claim") {
+    const p = prof(a.p_id), per = period();
+    if (p && p.last_claim !== per) { p.balance += 1000; p.last_claim = per; touchProfile(p); data = { ok: true, balance: p.balance }; }
+    else data = { ok: false };
+  } else if (name === "bj_trash") {
+    const p = prof(a.p_id), today = berlin().date;
+    if (!p) data = { ok: false, why: "profile" };
+    else if (p.balance >= 10) data = { ok: false, why: "rich" };
+    else if (p.trash_day === today && p.trash_count >= 2) data = { ok: false, why: "limit" };
+    else { p.trash_count = p.trash_day === today ? p.trash_count + 1 : 1; p.trash_day = today; p.balance += 10; touchProfile(p); data = { ok: true, balance: p.balance }; }
+  } else if (name === "bj_settle") {
+    for (const [pid, d] of Object.entries(a.p_deltas || {})) {
+      if (db.bj_payouts.some((x) => x.round === a.p_round && x.pid === pid)) continue;
+      db.bj_payouts.push({ round: a.p_round, pid, delta: d });
+      const p = prof(pid);
+      if (p) { p.balance = Math.max(0, p.balance + d); touchProfile(p); }
+    }
+  }
+  return Promise.resolve({ data, error: null });
+}
+
+export function createLocalClient() {
+  return {
+    from: (t) => new Q(t),
+    rpc,
+    channel() {
+      const mine = [];
+      const ch = {
+        on(_, opt, cb) { mine.push({ table: opt.table, event: opt.event, filter: opt.filter, cb }); return ch; },
+        subscribe(cb) { listeners.push(...mine); cb && setTimeout(() => cb("SUBSCRIBED"), 0); return ch; }
+      };
+      return ch;
+    },
+    removeChannel() {}
+  };
+}

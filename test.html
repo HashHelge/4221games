@@ -112,7 +112,7 @@
       const sb = createClient(url, key);
 
       // 3 · Projekt erreichbar + Tabellen
-      for (const t of ["chess_games", "chess_chat", "imposter_rooms", "imposter_players"]) {
+      for (const t of ["chess_games", "chess_chat", "imposter_rooms", "imposter_players", "profiles", "bj_seats", "bj_state", "bj_actions"]) {
         const c = add("Tabelle " + t + " lesen");
         const { error } = await sb.from(t).select("*", { count: "exact", head: true });
         if (!error) { c.ok("Zugriff klappt"); continue; }
@@ -136,6 +136,12 @@
       const cols = await sb.from("chess_games").select("tc_base,white_name,white_ms,last_move_at", { head: true });
       if (cols.error) { c3.bad("Spalten fehlen: " + cols.error.message, RUN_SQL); return finish(); }
       c3.ok("Spalten vorhanden");
+
+      // 3c · Blackjack-Funktionen
+      const c3b = add("Blackjack-Funktionen (Serverzeit, Bonus, Auszahlung)");
+      const fn = await sb.rpc("bj_now");
+      if (fn.error || typeof fn.data !== "number") { c3b.bad("Funktionen fehlen: " + (fn.error?.message || "keine Antwort"), RUN_SQL); return finish(); }
+      c3b.ok("Funktionen vorhanden");
 
       // 4 · Schreiben
       const c4 = add("Testraum anlegen und wieder löschen");

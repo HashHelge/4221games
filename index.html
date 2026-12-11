@@ -25,12 +25,28 @@
         <p>Kleine Spiele für die Mittagspause. Kein Login, kein Schnickschnack — einfach loslegen.</p>
       </section>
 
+      <section class="home-top">
+        <div class="profile-card" id="profileCard">
+          <span id="pcAvatar"></span>
+          <div class="pc-info">
+            <span class="label">Dein Profil</span>
+            <b id="pcName">Noch kein Profil</b>
+            <span id="pcBal" class="pc-bal"></span>
+          </div>
+          <button class="btn" id="pcEdit" type="button">Profil bearbeiten</button>
+        </div>
+        <div class="lb-card" id="homeLb">
+          <div class="lb-head"><span class="label">Blackjack-Bestenliste</span><a href="blackjack.html" class="lb-link">Zum Tisch →</a></div>
+          <div class="lb-list" id="homeLbList"><div class="lb-empty">Lädt …</div></div>
+        </div>
+      </section>
+
       <section class="games">
         <a class="game-card" href="schach.html">
           <div class="row" style="justify-content:space-between"><span class="idx">01</span><span class="glyph">♞&#xFE0E;</span></div>
           <div>
             <h2>Schach</h2>
-            <p>Lokal an einem Gerät oder online zu zweit per Code.</p>
+            <p>Online zu zweit, lokal oder gegen Kollegen-Bots.</p>
           </div>
           <span class="go">Spielen →</span>
         </a>
@@ -38,22 +54,55 @@
           <div class="row" style="justify-content:space-between"><span class="idx">02</span><span class="glyph">?</span></div>
           <div>
             <h2>Imposter</h2>
-            <p>Alle kennen das Wort — fast alle. Ein Handy, 3+ Leute.</p>
+            <p>Alle kennen das Wort — fast alle. Ab 3 Leuten.</p>
           </div>
           <span class="go">Spielen →</span>
         </a>
-        <div class="game-card soon">
-          <div class="row"><span class="idx">03</span></div>
+        <a class="game-card" href="blackjack.html">
+          <div class="row" style="justify-content:space-between"><span class="idx">03</span><span class="glyph">♠&#xFE0E;</span></div>
           <div>
-            <h2>Bald mehr</h2>
-            <p>Ideen? Ab damit in den Teamchat.</p>
+            <h2>Blackjack</h2>
+            <p>Ein Tisch für alle. Hinsetzen und mitspielen.</p>
           </div>
-          <span class="go">—</span>
-        </div>
+          <span class="go">Zum Tisch →</span>
+        </a>
       </section>
     </main>
 
     <footer class="foot">4221-Games · gebaut für die Pause · <a href="test.html" style="text-decoration:underline">Verbindungstest</a></footer>
   </div>
+  <div class="modal hidden" id="profileModal">
+    <form class="panel stack profile-form" id="profileForm" style="gap:16px">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0;font-size:22px;letter-spacing:-0.02em">Profil bearbeiten</h2>
+        <button type="button" class="icon-btn" id="pfClose" aria-label="Schließen">×</button>
+      </div>
+      <div class="pf-avatar-row">
+        <span id="pfAvatar"></span>
+        <div class="stack" style="gap:8px">
+          <label class="btn" for="pfFile" style="cursor:pointer">Bild hochladen</label>
+          <input type="file" id="pfFile" accept="image/*" hidden>
+          <button type="button" class="btn ghost" id="pfNoPic">Bild entfernen</button>
+        </div>
+      </div>
+      <div class="stack" style="gap:6px">
+        <label class="label" for="pfName">Name</label>
+        <input type="text" id="pfName" maxlength="20" placeholder="z. B. Anna" autocomplete="nickname" required>
+      </div>
+      <div class="stack" style="gap:6px">
+        <span class="label">Flair</span>
+        <div class="flair-grid" id="pfFlairs"></div>
+      </div>
+      <details class="pf-transfer">
+        <summary>Auf anderem Gerät weiterspielen</summary>
+        <p>Öffne diesen Link auf dem anderen Gerät. Dann hast du dort dasselbe Profil und denselben Kontostand. Gib ihn nicht weiter.</p>
+        <div class="row"><input type="text" id="pfLink" readonly><button type="button" class="btn" id="pfCopy">Kopieren</button></div>
+      </details>
+      <p class="note hidden" id="pfOffline">Profilbild und Kontostand brauchen die Online-Verbindung (Supabase). Name und Flair werden auf diesem Gerät gespeichert.</p>
+      <button class="btn primary block" type="submit" id="pfSave" style="padding:16px">Speichern</button>
+    </form>
+  </div>
+
+  <script type="module" src="js/home.js"></script>
 </body>
 </html>
