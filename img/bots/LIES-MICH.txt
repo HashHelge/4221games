@@ -1,0 +1,7 @@
+Bilder für die Kollegen-Bots hier ablegen.
+
+Denkorsch Bot:  denkorsch.png
+
+Am besten quadratisch (z. B. 400 × 400 Pixel), PNG oder JPG.
+Bei JPG den Dateinamen in js/bots.js bei "image" anpassen.
+Fehlt das Bild, werden die Initialen angezeigt.

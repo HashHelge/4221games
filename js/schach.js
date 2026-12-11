@@ -1,5 +1,7 @@
 import { Chess } from "https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm";
 import { getSupabase, supabaseConfigured, clientId, toast, escapeHtml } from "./common.js";
+import { BOTS, loadBot, chooseMove } from "./bots.js";
+import { warmUp } from "./engine.js";
 
 /* ═════════════ Einstellungen ═════════════ */
 
@@ -89,6 +91,7 @@ let pendingRender = false;
 
 const online = { sb: null, id: null, row: null, channel: null, poll: null, busy: false, offset: null, lastMoveAt: null, claiming: false };
 const chat = { ids: new Set(), lastSend: 0 };
+const bot = { def: BOTS[0] || null, data: null, color: "b", pick: "random", thinking: false, gid: 0, last: null };
 
 /* ═════════════ Menü ═════════════ */
 
@@ -164,6 +167,7 @@ $("#joinCode").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#b
 
 function show(id) {
   $("#menu").classList.toggle("hidden", id !== "menu");
+  $("#botSel").classList.toggle("hidden", id !== "botSel");
   $("#play").classList.toggle("hidden", id !== "play");
   window.scrollTo({ top: 0 });
 }
@@ -172,6 +176,7 @@ function show(id) {
 
 function startLocal() {
   stopOnline();
+  bot.gid++; bot.thinking = false;
   mode = "local"; myColor = "w"; flipped = false;
   game = new Chess(); localResult = null; premove = null; viewPly = null; resultShownFor = null;
   tc = chosenTc ? { ...chosenTc } : null;
@@ -241,6 +246,7 @@ async function openOnline(id, name = store.get(NAME_KEY) || "Gast") {
     }
   }
 
+  bot.gid++; bot.thinking = false;
   mode = "online"; online.id = id; online.offset = null; online.lastMoveAt = null; online.claiming = false;
   game = new Chess(); localResult = null; premove = null; viewPly = null; resultShownFor = null;
   syncHistory(); clearSel();
@@ -340,6 +346,11 @@ async function resign() {
     localResult = { result: game.turn() === "w" ? "0-1" : "1-0", reason: colorName(game.turn()) + " gibt auf" };
     return render();
   }
+  if (mode === "bot") {
+    bot.gid++; bot.thinking = false;
+    localResult = { result: myColor === "w" ? "0-1" : "1-0", reason: "Aufgabe" };
+    return render();
+  }
   if (!myColor) return;
   const btn = $("#btnResign");
   if (btn.dataset.confirm !== "1") {
@@ -356,6 +367,7 @@ async function resign() {
 
 async function rematch() {
   if (mode === "local") return startLocal();
+  if (mode === "bot") return startBot();
   const row = online.row;
   if (!row || !myColor) return;
   if (row.rematch) return openOnline(row.rematch);
@@ -371,6 +383,7 @@ async function rematch() {
 
 function leave() {
   stopOnline();
+  bot.gid++; bot.thinking = false;
   mode = null; premove = null;
   history_replace();
   show("menu");
@@ -469,6 +482,7 @@ const finished = () => Boolean(currentResult());
 function canMoveNow() {
   if (finished() || viewPly !== null) return false;
   if (mode === "local") return true;
+  if (mode === "bot") return game.turn() === myColor;
   if (mode === "online") {
     const r = online.row;
     return Boolean(r && r.white && r.black && myColor && game.turn() === myColor && !online.busy);
@@ -477,6 +491,7 @@ function canMoveNow() {
 }
 
 function canPremove() {
+  if (mode === "bot") return !finished() && viewPly === null && game.turn() !== myColor;
   if (mode !== "online" || finished() || viewPly !== null) return false;
   const r = online.row;
   return Boolean(r && r.white && r.black && myColor && game.turn() !== myColor);
@@ -559,6 +574,7 @@ function makeMove(m) {
   if (mode === "local" && tc && history.length === 2) clock.ref = Date.now();
   render();
   if (mode === "online") pushMove(prevFen, tc ? myMs : undefined);
+  if (mode === "bot") scheduleBot();
   return true;
 }
 
@@ -785,6 +801,11 @@ function capturedHtml(byColor, mat) {
 
 function playerName(c) {
   if (mode === "local") return { name: colorName(c), sub: "" };
+  if (mode === "bot") {
+    if (c === bot.color) return { name: bot.def.name, sub: String(bot.data?.rating || "") };
+    const n = store.get(NAME_KEY);
+    return n ? { name: n, sub: "du · " + colorName(c) } : { name: "Du", sub: colorName(c) };
+  }
   const r = online.row || {};
   const n = c === "w" ? r.white_name : r.black_name;
   const seat = c === "w" ? r.white : r.black;
@@ -797,12 +818,15 @@ function renderBars() {
   const bottom = flipped ? "b" : "w";
   for (const [el, c] of [[$("#barBottom"), bottom], [$("#barTop"), other(bottom)]]) {
     const pn = playerName(c);
+    const isBot = mode === "bot" && c === bot.color;
+    const say = isBot ? botSay() : "";
     el.innerHTML = `
-      <div class="avatar ${c}">${escapeHtml((pn.name || "?").trim().charAt(0).toUpperCase())}</div>
+      ${isBot ? botAvatar(bot.def, "sm") : `<div class="avatar ${c}">${escapeHtml((pn.name || "?").trim().charAt(0).toUpperCase())}</div>`}
       <div class="pinfo">
-        <div class="pname">${escapeHtml(pn.name)}${pn.sub ? `<em>${pn.sub}</em>` : ""}</div>
+        <div class="pname">${escapeHtml(pn.name)}${pn.sub ? `<em>${escapeHtml(pn.sub)}</em>` : ""}</div>
         <div class="captured">${capturedHtml(c, mat)}</div>
       </div>
+      ${say ? `<div class="say-bubble">${escapeHtml(say)}</div>` : ""}
       <div class="clock" data-clock="${c}"></div>`;
   }
   renderClocks();
@@ -831,6 +855,12 @@ function renderStatus() {
   } else if (mode === "local") {
     main = colorName(game.turn()) + " ist am Zug";
     small = (game.inCheck() ? "Schach! · " : "") + tcLong(tc);
+  } else if (mode === "bot") {
+    main = game.turn() === myColor ? "Du bist am Zug" : `${bot.def.name} denkt …`;
+    const lastInfo = bot.last ? (bot.last.source === "book"
+      ? `Letzter Zug aus ${possessive(bot.def.person || bot.def.name)} Partien (${bot.last.seen}× gespielt)`
+      : "Letzter Zug selbst berechnet") : "Ohne Zeitlimit";
+    small = (game.inCheck() ? "Schach! · " : "") + lastInfo + (premove ? " · Premove gesetzt" : "");
   } else if (mode === "online") {
     if (!r?.white || !r?.black) { main = "Warte auf Gegner …"; small = "Teile den Code oder Link · " + tcLong(tc); }
     else if (!myColor) { main = colorName(game.turn()) + " ist am Zug"; small = "Du schaust zu · " + tcLong(tc); }
@@ -843,11 +873,11 @@ function renderStatus() {
   $("#status").innerHTML = `${escapeHtml(main)}<small>${escapeHtml(small)}</small>`;
 
   const over = Boolean(res);
-  $("#btnUndo").classList.toggle("hidden", mode !== "local");
+  $("#btnUndo").classList.toggle("hidden", mode !== "local" && mode !== "bot");
   $("#btnUndo").disabled = !history.length;
   $("#btnResign").classList.toggle("hidden", over || (mode === "online" && (!myColor || !r?.white || !r?.black)));
   $("#btnRematch").classList.toggle("hidden", !over || (mode === "online" && !myColor));
-  $("#btnRematch").textContent = mode === "local" ? "Neue Partie" : r?.rematch ? "Revanche beitreten" : "Revanche";
+  $("#btnRematch").textContent = mode === "local" || mode === "bot" ? "Neue Partie" : r?.rematch ? "Revanche beitreten" : "Revanche";
 }
 
 function renderMoves() {
@@ -878,13 +908,13 @@ function renderResultCard() {
   const res = currentResult();
   const card = $("#resultCard");
   if (!res || resultShownFor === "closed:" + gameKey()) { card.classList.add("hidden"); return; }
-  const mine = mode === "online" && myColor;
+  const mine = (mode === "online" && myColor) || mode === "bot";
   let title = res.result === "½-½" ? "Remis" : res.result === "1-0" ? "Weiß gewinnt" : "Schwarz gewinnt";
   if (mine && res.result !== "½-½") title = (res.result === "1-0") === (myColor === "w") ? "Du hast gewonnen!" : "Du hast verloren";
   $("#rcTitle").textContent = title;
   $("#rcReason").textContent = res.reason;
   $("#rcRematch").classList.toggle("hidden", mode === "online" && !myColor);
-  $("#rcRematch").textContent = mode === "local" ? "Neue Partie" : online.row?.rematch ? "Revanche beitreten" : "Revanche";
+  $("#rcRematch").textContent = mode === "local" || mode === "bot" ? "Neue Partie" : online.row?.rematch ? "Revanche beitreten" : "Revanche";
   card.classList.remove("hidden");
 }
 $("#rcClose").onclick = () => { resultShownFor = "closed:" + gameKey(); renderResultCard(); };
@@ -895,8 +925,16 @@ $("#rcMenu").onclick = leave;
 
 $("#btnFlip").onclick = () => { flipped = !flipped; render(); };
 $("#btnUndo").onclick = () => {
-  if (mode !== "local" || !history.length) return;
-  game.undo(); localResult = null; syncHistory(); viewPly = null; clearSel(); clock.ref = Date.now(); render();
+  if (!history.length) return;
+  if (mode === "local") {
+    game.undo(); localResult = null; syncHistory(); viewPly = null; clearSel(); clock.ref = Date.now(); render();
+  } else if (mode === "bot") {
+    bot.gid++; bot.thinking = false; premove = null;
+    game.undo();                                  // letzter Zug (Bot oder eigener)
+    while (game.history().length && game.turn() !== myColor) game.undo(); // bis du wieder dran bist
+    localResult = null; bot.last = null; syncHistory(); viewPly = null; clearSel(); render();
+    scheduleBot();
+  }
 };
 $("#btnResign").onclick = resign;
 $("#btnRematch").onclick = rematch;
@@ -968,6 +1006,122 @@ async function sendChat(text) {
     .select().maybeSingle();
   if (error) { console.error(error); return toast("Nachricht nicht gesendet"); }
   addChat(data);
+}
+
+/* ═════════════ Bots ═════════════ */
+
+const possessive = (n) => (/[sxzß]$/i.test(n) ? n + "’" : n + "s");
+
+function botAvatar(def, size = "") {
+  return `<div class="bot-avatar ${size}" style="--tint:${def.tint || "var(--accent)"}">` +
+    `<span>${escapeHtml(def.initials || def.name.charAt(0))}</span>` +
+    `<img src="${def.image}" alt="" onerror="this.remove()"></div>`;
+}
+
+function botSay() {
+  const res = currentResult();
+  const say = bot.def?.say || {};
+  if (!res) return history.length < 2 ? say.start || "" : "";
+  if (res.result === "½-½") return say.draw || "";
+  const botWon = (res.result === "1-0") === (bot.color === "w");
+  return botWon ? say.win || "" : say.lose || "";
+}
+
+function favText(data) {
+  const f = data?.favorites || {};
+  const fmt = (arr, prefix) => (arr || []).slice(0, 2).map(([m, p]) => `${prefix}${m} (${p} %)`).join(", ");
+  const out = [];
+  if (f.white?.length) out.push(["Mit Weiß", fmt(f.white, "1. ")]);
+  if (f.vsE4?.length) out.push(["Gegen 1. e4", fmt(f.vsE4, "1 … ")]);
+  if (f.vsD4?.length) out.push(["Gegen 1. d4", fmt(f.vsD4, "1 … ")]);
+  return out;
+}
+
+async function renderBotSel() {
+  const grid = $("#botGrid");
+  grid.innerHTML = "";
+  for (const def of BOTS) {
+    const b = document.createElement("button");
+    b.className = "bot-tile" + (bot.def?.id === def.id ? " on" : "");
+    b.innerHTML = botAvatar(def) + `<span class="bt-name">${escapeHtml(def.name)}</span>`;
+    b.onclick = () => { bot.def = def; renderBotSel(); };
+    grid.appendChild(b);
+  }
+  for (let i = BOTS.length; i < 3; i++) {
+    grid.insertAdjacentHTML("beforeend", `<div class="bot-tile empty"><div class="bot-avatar"><span>?</span></div><span class="bt-name">Bald</span></div>`);
+  }
+  document.querySelectorAll(".color-pick button").forEach((b) => b.classList.toggle("on", b.dataset.pick === bot.pick));
+
+  const def = bot.def;
+  if (!def) return;
+  $("#bsAvatar").innerHTML = botAvatar(def, "xl");
+  $("#bsQuote").textContent = def.say?.intro || "";
+  $("#bsName").textContent = def.name;
+  $("#bsBio").textContent = def.bio || "";
+  $("#bsRating").textContent = "…";
+  $("#bsGames").textContent = "";
+  $("#bsFavs").innerHTML = "";
+  $("#botPlay").disabled = true;
+  try {
+    const data = await loadBot(def);
+    if (bot.def !== def) return;
+    $("#bsRating").textContent = data.rating;
+    $("#bsGames").textContent = `${data.games} Partien von „${data.lichess}“ auf Lichess`;
+    $("#bsFavs").innerHTML = favText(data).map(([k, v]) => `<div><span>${escapeHtml(k)}</span><b>${escapeHtml(v)}</b></div>`).join("");
+    $("#botPlay").disabled = false;
+  } catch (e) {
+    console.error(e);
+    $("#bsGames").textContent = "Bot-Daten konnten nicht geladen werden.";
+  }
+}
+
+document.querySelectorAll(".color-pick button").forEach((b) => (b.onclick = () => { bot.pick = b.dataset.pick; renderBotSel(); }));
+$("#bbAvatars").innerHTML = BOTS.slice(0, 4).map((d) => botAvatar(d)).join("");
+$("#btnBots").onclick = () => { warmUp(); show("botSel"); renderBotSel(); };
+$("#botBack").onclick = () => show("menu");
+$("#botPlay").onclick = () => startBot();
+
+async function startBot() {
+  if (!bot.def) return;
+  try { bot.data = await loadBot(bot.def); } catch { return toast("Bot-Daten konnten nicht geladen werden"); }
+  stopOnline();
+  bot.gid++; bot.thinking = false; bot.last = null;
+  const mine = bot.pick === "random" ? (Math.random() < 0.5 ? "w" : "b") : bot.pick;
+  myColor = mine; bot.color = other(mine);
+  mode = "bot"; flipped = mine === "b";
+  game = new Chess(); localResult = null; premove = null; viewPly = null; resultShownFor = null;
+  tc = null;
+  syncHistory(); clearSel();
+  $("#sharePanel").classList.add("hidden");
+  $("#chat").classList.add("hidden");
+  show("play"); render();
+  scheduleBot();
+}
+
+async function scheduleBot() {
+  if (mode !== "bot" || finished() || game.turn() !== bot.color || bot.thinking) return;
+  const gid = ++bot.gid;
+  bot.thinking = true;
+  renderStatus();
+  const t0 = Date.now();
+  let choice = null;
+  try { choice = await chooseMove(game.fen(), bot.data, Chess); } catch (e) { console.error(e); }
+  // Kurze Bedenkzeit, damit es sich nach einem Menschen anfühlt
+  const wait = (choice?.source === "book" ? 400 + Math.random() * 600 : 700 + Math.random() * 900) - (Date.now() - t0);
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  if (gid !== bot.gid || mode !== "bot") return;
+  bot.thinking = false;
+  if (!choice) { toast("Der Bot hat keinen Zug gefunden"); return render(); }
+  const u = choice.uci;
+  let res = null;
+  try { res = game.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || undefined }); } catch { res = null; }
+  if (!res) { toast("Bot-Zug ungültig"); return render(); }
+  bot.last = choice;
+  syncHistory();
+  if (viewPly !== null) viewPly = null;
+  if (!selIsPre) clearSel();
+  if (dragActive()) pendingRender = true; else render();
+  if (premove) setTimeout(tryPremove, 60);
 }
 
 /* ═════════════ Start ═════════════ */

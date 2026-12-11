@@ -30,6 +30,12 @@
           <p class="sub" style="margin:0">Zeit wählen, dann lokal spielen oder online jemanden einladen.</p>
         </div>
 
+        <button class="bot-banner" id="btnBots" type="button">
+          <span class="bb-avatars" id="bbAvatars"></span>
+          <span class="bb-text"><b>Gegen Kollegen-Bots spielen</b><small>Bots, die wie eure Kollegen eröffnen – ohne Zeitlimit</small></span>
+          <span class="bb-go">Bot wählen →</span>
+        </button>
+
         <div class="panel stack">
           <span class="label">Bedenkzeit</span>
           <div id="tcList"></div>
@@ -54,6 +60,39 @@
           </div>
         </div>
         <p class="note hidden" id="noOnline">Online-Modus ist noch nicht eingerichtet. Trag die Supabase-Daten in <code>js/config.js</code> ein (siehe README).</p>
+      </section>
+
+      <!-- ═════════ Bot-Auswahl ═════════ -->
+      <section id="botSel" class="hidden">
+        <button class="btn ghost" id="botBack" style="padding:8px 14px;margin-bottom:18px">← Zurück</button>
+        <div class="bot-layout">
+          <div class="bot-stage">
+            <div class="bot-hero">
+              <div id="bsAvatar"></div>
+              <div class="bot-bubble" id="bsQuote"></div>
+            </div>
+            <div>
+              <h1 class="title" id="bsName" style="margin:0">Bot</h1>
+              <div class="bot-meta"><span class="bot-rating" id="bsRating">…</span><span id="bsGames"></span></div>
+            </div>
+            <p class="bot-bio" id="bsBio"></p>
+            <div class="bot-favs" id="bsFavs"></div>
+          </div>
+
+          <aside class="bot-panel">
+            <span class="label">Kollegen</span>
+            <div class="bot-grid" id="botGrid"></div>
+
+            <span class="label">Du spielst</span>
+            <div class="color-pick">
+              <button type="button" data-pick="w" title="Weiß"><piece class="king white" data-g="♔"></piece><span>Weiß</span></button>
+              <button type="button" data-pick="random" title="Zufall"><span class="rnd">?</span><span>Zufall</span></button>
+              <button type="button" data-pick="b" title="Schwarz"><piece class="king black" data-g="♚"></piece><span>Schwarz</span></button>
+            </div>
+            <p class="note" style="margin:0">Gegen Bots gibt es kein Zeitlimit. Züge zurücknehmen ist erlaubt.</p>
+            <button class="btn primary block" id="botPlay" style="padding:18px;font-size:18px">Spielen</button>
+          </aside>
+        </div>
       </section>
 
       <!-- ═════════ Spiel ═════════ -->
@@ -116,7 +155,7 @@
             <p class="keys-hint">Pfeiltasten ← → blättern durch die Züge · Rechtsklick bricht einen Premove ab</p>
           </aside>
         </div>
-        <p class="credit">Figuren: „cburnett“ von Colin M.L. Burnett, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a></p>
+        <p class="credit">Figuren: „cburnett“ von Colin M.L. Burnett, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a> · Bot-Engine: <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish</a> (GPLv3)</p>
       </section>
     </main>
   </div>

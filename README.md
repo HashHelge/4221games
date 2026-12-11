@@ -9,6 +9,7 @@ Kleine Spieleseite für die Abteilung. Reines HTML/CSS/JS ohne Build-Schritt, l�
   - Figuren ziehen oder anklicken, mögliche Züge werden angezeigt
   - Premoves (online), Materialanzeige, Züge mit ← → nachspielen
   - Chat mit Emotes (online)
+  - **Kollegen-Bots** ohne Zeitlimit, z. B. der „Denkorsch Bot“ nach Dennis' Lichess-Partien
   - LVM-Logo auf dem grünen Eckfeld (Datei `img/lvm-logo.png`)
 - **Imposter**:
   - *Online*: Jede:r spielt am eigenen Handy. Raum erstellen, Code teilen, Rolle erscheint auf dem eigenen Gerät, Abstimmung im Spiel.
@@ -65,6 +66,10 @@ css/style.css            Design (Farben oben unter :root)
 css/schach.css           Design des Schachbretts (Brettfarben oben)
 js/theme.js              Hell/Dunkel-Umschalter
 img/lvm-logo.png         LVM-Logo fürs Schachbrett (selbst ablegen)
+img/bots/                Bilder der Bots (selbst ablegen)
+bots/*.json              Eröffnungsbücher der Bots (aus Lichess-Partien erzeugt)
+js/bots.js               Liste der Bots: Name, Bild, Sprüche
+js/engine.js             Schach-Engine der Bots (Stockfish, sonst Ersatz-Engine)
 js/config.js             Supabase-Zugangsdaten
 js/common.js             Hilfsfunktionen
 js/schach.js             Schach
@@ -82,3 +87,12 @@ In `js/woerter.js` Paare ergänzen: `["Wort A", "ähnliches Wort B"]`. Welches d
 ## Figuren
 
 Die Schachfiguren sind der freie Standardsatz „cburnett“ von Colin M.L. Burnett (CC BY-SA 3.0), wie auf Wikipedia und Lichess. Sie werden beim Öffnen von cdn.jsdelivr.net geladen. Klappt das nicht (z. B. Firmen-Firewall), erscheinen einfache Ersatzfiguren.
+
+## Kollegen-Bots
+
+Ein Bot spielt in bekannten Stellungen die Züge der Person aus ihren Lichess-Partien (so oft, wie sie sie gespielt hat). Danach rechnet Stockfish, gedrosselt auf die Wertungszahl der Person. Gegen Bots gibt es kein Zeitlimit.
+
+- **Bild ändern:** Datei nach `img/bots/` legen, Name wie in `js/bots.js` bei `image`.
+- **Sprüche ändern:** in `js/bots.js` unter `say` (Begrüßung, Sieg, Niederlage, Remis) und `intro`.
+- **Neuen Bot hinzufügen:** Partien als PGN von Lichess herunterladen (ohne Bullet) und an Claude geben. Daraus entsteht eine Datei `bots/name.json`, dazu kommt ein Eintrag in `js/bots.js`.
+- Stockfish wird beim ersten Bot-Spiel von cdnjs.cloudflare.com geladen. Ist das blockiert, spielt eine eingebaute, schwächere Ersatz-Engine.
