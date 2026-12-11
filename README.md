@@ -16,6 +16,9 @@ Kleine Spieleseite für die Abteilung. Reines HTML/CSS/JS ohne Build-Schritt, l�
   - Einsätze 10 / 50 / 100 / 200 / 500, Regeln: 6 Decks, Dealer steht auf 17, Blackjack zahlt 3:2, Verdoppeln und Teilen
   - Bestenliste mit Krone für Platz 1, ein versteckter Mülleimer für Pleitegeier
   - Den Dealer spielt automatisch der Browser eines Spielers am Tisch
+- **Poker** (Texas Hold'em, No Limit): ein Tisch mit 6 Plätzen, hinsetzen ohne Code. Es geht los, sobald zwei am Tisch sitzen.
+  - gleiche Währung wie Blackjack, Blinds 10 / 20 €, Seitentöpfe bei All-in, Auswertung beim Showdown
+- **Trinkgeld:** An beiden Tischen kann man dem Croupier 50 € geben – er bedankt sich vor allen.
 - **Profil** (Startseite): Name, Flair-Emoji und Profilbild, gilt für alle Spiele
 - **Imposter**:
   - *Online*: Jede:r spielt am eigenen Handy. Raum erstellen, Code teilen, Rolle erscheint auf dem eigenen Gerät, Abstimmung im Spiel.
@@ -81,6 +84,11 @@ js/common.js             Hilfsfunktionen
 js/schach.js             Schach
 js/imposter.js           Imposter, ein Handy
 js/blackjack.js          Blackjack (Tisch, Dealer, Auszahlung)
+poker.html, js/poker.js  Poker-Tisch
+js/pokerlogic.js         Poker-Regeln (Setzrunden, Seitentöpfe)
+js/pokereval.js          Poker-Handbewertung
+js/casino.js             Trinkgeld für den Croupier
+admin.html, js/admin.js  Admin-Tool (nicht verlinkt)
 js/localdb.js            Übungsmodus für Blackjack ohne Supabase
 js/profile.js            Profil, Bestenliste
 js/home.js               Startseite mit Profil-Editor
@@ -114,3 +122,16 @@ Ein Bot spielt in bekannten Stellungen die Züge der Person aus ihren Lichess-Pa
 - Bonus und Mülleimer prüft die Datenbank mit der Serverzeit (deutsche Zeit), Auszahlungen werden pro Runde nur einmal gebucht.
 - Wer technisch versiert ist, könnte im Browser die nächste Karte sehen oder am Kontostand drehen. Für ein Büro-Spiel mit Spielgeld ist das in Ordnung.
 - Kontostände zurücksetzen (in Supabase, SQL Editor): `update public.profiles set balance = 1000;`
+
+## Admin-Tool
+
+Unter `…/admin.html` (nirgends verlinkt) kannst du Konten umbenennen, den Kontostand ändern oder Konten löschen.
+
+**PIN einrichten** – einmalig im Supabase SQL Editor (nicht in die schema.sql schreiben, die liegt öffentlich auf GitHub):
+
+```sql
+insert into public.app_admin (id, pin) values (1, 'DEINE-PIN') on conflict (id) do update set pin = excluded.pin;
+```
+
+Mit derselben Zeile änderst du die PIN später. Die PIN prüft die Datenbank; die Tabelle mit der PIN ist von außen nicht lesbar.
+Hinweis: Weil die Spiele ohne Login laufen, könnte jemand mit Technikkenntnis die Spieltabellen auch direkt verändern. Die PIN schützt das Admin-Tool, nicht die ganze Datenbank.

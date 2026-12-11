@@ -1,0 +1,59 @@
+/* ───────── Poker (baut auf blackjack.css auf) ───────── */
+main.pk-main { padding: 18px 0 48px; }
+.pk-felt { border-radius: 200px / 160px; padding: 22px clamp(14px, 4vw, 56px) 28px; min-height: 520px; }
+.pk-grid { position: relative; flex: 1; display: flex; flex-direction: column; }
+.pk-seats {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(220px, 1fr) auto;
+  gap: 8px clamp(6px, 2vw, 24px); flex: 1;
+}
+/* Sitzordnung im Uhrzeigersinn: oben 0 1 2, unten 5 4 3 */
+.pos0 { grid-area: 1 / 1; } .pos1 { grid-area: 1 / 2; } .pos2 { grid-area: 1 / 3; }
+.pos3 { grid-area: 3 / 3; } .pos4 { grid-area: 3 / 2; } .pos5 { grid-area: 3 / 1; }
+.pk-center {
+  position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
+}
+.pk-center > * { pointer-events: auto; }
+.pk-dealer { min-height: 0; }
+.pk-dealer .croupier-say { left: calc(50% + 60px); top: -6px; }
+.pk-board { display: flex; gap: 6px; justify-content: center; }
+.pk-board .pcard + .pcard { margin-left: 0; }
+.pcard.slot { background: rgba(0, 0, 0, .18); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
+.pk-pot { font-weight: 700; font-size: 15px; background: rgba(0, 0, 0, .3); padding: 3px 14px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.pk-pot:empty { display: none; }
+.pk-result { font-size: 14px; font-weight: 600; background: var(--gold); color: #3a2a05; padding: 6px 14px; border-radius: 12px; text-align: center; max-width: 90%; }
+.pk-felt .felt-rules { margin-top: 2px; }
+
+.pseat { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.pos3, .pos4, .pos5 { flex-direction: column-reverse; justify-content: flex-start; }
+.pseat .hole { display: flex; min-height: calc(var(--cw) * 1.4); }
+.pseat .hole .pcard + .pcard { margin-left: calc(var(--cw) * -.3); }
+.pseat.folded .hole, .pseat.folded .seat-player { opacity: .45; }
+.pseat.turn .seat-player { background: rgba(242, 193, 78, .3); border-color: var(--gold); }
+.pseat.winner .seat-player { border-color: var(--gold); box-shadow: 0 0 18px rgba(242, 193, 78, .6); }
+.pseat.mine .seat-player { border-color: var(--gold); }
+.seat-tags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; min-height: 20px; }
+.act-tag { font-size: 11px; font-weight: 600; background: rgba(0, 0, 0, .35); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.act-tag.fold { opacity: .7; }
+.act-tag.allin { background: #b3261e; color: #fff; }
+.win-tag { font-size: 12px; font-weight: 700; background: var(--gold); color: #3a2a05; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.btn-chip {
+  position: absolute; top: -8px; right: -6px; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #111;
+  font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0, 0, 0, .4);
+}
+.pseat .sit-btn { margin: auto 0; }
+
+.raise-row { gap: 12px; }
+.raise-row input[type=range] { flex: 1 1 200px; accent-color: var(--accent); min-width: 0; }
+.presets { display: flex; gap: 6px; flex-wrap: wrap; }
+.presets .btn { padding: 8px 12px; font-size: 13px; }
+
+@media (max-width: 640px) {
+  .pk-felt { border-radius: 70px / 90px; padding: 16px 8px 22px; min-height: 560px; }
+  .pk-seats { grid-template-rows: auto minmax(200px, 1fr) auto; gap: 6px 4px; }
+  .pk-dealer .croupier-say { left: auto; right: 0; }
+  .pk-result { font-size: 12px; }
+  .act-tag, .win-tag { font-size: 10px; padding: 1px 6px; }
+}
+.pk-felt .felt-top { padding: 0 13%; }
+@media (max-width: 640px) { .pk-felt .felt-top { padding: 0 16%; } }

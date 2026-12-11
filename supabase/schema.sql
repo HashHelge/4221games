@@ -272,3 +272,140 @@ end $$;
 
 -- Optional: alte Blackjack-Aktionen aufräumen
 -- delete from public.bj_actions where created_at < now() - interval '1 day';
+
+-- ═════════════════════════════════════════════════════════════
+--  Trinkgeld, Poker, Admin
+-- ═════════════════════════════════════════════════════════════
+
+-- Trinkgeld für den Croupier: 50 €, nur wenn genug Geld da ist
+create or replace function public.casino_tip(p_id text) returns jsonb language plpgsql as $$
+declare b integer;
+begin
+  update public.profiles set balance = balance - 50 where id = p_id and balance >= 50 returning balance into b;
+  if b is null then return jsonb_build_object('ok', false); end if;
+  return jsonb_build_object('ok', true, 'balance', b);
+end $$;
+
+-- Poker-Tisch (6 Plätze)
+create table if not exists public.pk_seats (
+  seat      smallint primary key check (seat between 0 and 5),
+  pid       text not null unique,
+  sat_at    timestamptz not null default now(),
+  last_seen timestamptz not null default now()
+);
+create table if not exists public.pk_state (
+  id         text primary key,
+  host       text,
+  version    integer not null default 0,
+  state      jsonb not null default '{}',
+  updated_at timestamptz not null default now()
+);
+insert into public.pk_state (id) values ('main') on conflict do nothing;
+create table if not exists public.pk_actions (
+  id         uuid primary key default gen_random_uuid(),
+  round      bigint not null,
+  pid        text not null,
+  seat       smallint not null,
+  type       text not null,
+  amount     integer,
+  created_at timestamptz not null default now()
+);
+create index if not exists pk_actions_round on public.pk_actions (round, created_at);
+
+-- Zeitstempel (gilt jetzt für Blackjack und Poker)
+create or replace function public.bj_touch() returns trigger language plpgsql as $$
+begin
+  if tg_table_name in ('bj_seats', 'pk_seats') then new.last_seen := now(); else new.updated_at := now(); end if;
+  return new;
+end $$;
+drop trigger if exists bj_touch on public.pk_seats;
+create trigger bj_touch before update on public.pk_seats for each row execute function public.bj_touch();
+drop trigger if exists bj_touch on public.pk_state;
+create trigger bj_touch before update on public.pk_state for each row execute function public.bj_touch();
+
+create or replace function public.pk_takeover(p_id text) returns public.pk_state language plpgsql as $$
+declare r public.pk_state;
+begin
+  update public.pk_state set host = p_id, version = version + 1
+   where id = 'main'
+     and exists (select 1 from public.pk_seats where pid = p_id)
+     and (host is null or host = p_id
+          or not exists (select 1 from public.pk_seats s where s.pid = pk_state.host)
+          or updated_at < now() - interval '10 seconds')
+  returning * into r;
+  if r.id is null then select * into r from public.pk_state where id = 'main'; end if;
+  return r;
+end $$;
+
+grant select, insert, update, delete on public.pk_seats, public.pk_state, public.pk_actions to anon, authenticated;
+grant execute on function public.casino_tip(text), public.pk_takeover(text) to anon, authenticated;
+alter table public.pk_seats   enable row level security;
+alter table public.pk_state   enable row level security;
+alter table public.pk_actions enable row level security;
+do $$
+declare t text;
+begin
+  foreach t in array array['pk_seats', 'pk_state', 'pk_actions'] loop
+    execute format('drop policy if exists "open read"   on public.%I', t);
+    execute format('drop policy if exists "open insert" on public.%I', t);
+    execute format('drop policy if exists "open update" on public.%I', t);
+    execute format('drop policy if exists "open delete" on public.%I', t);
+    execute format('create policy "open read"   on public.%I for select to anon, authenticated using (true)', t);
+    execute format('create policy "open insert" on public.%I for insert to anon, authenticated with check (true)', t);
+    execute format('create policy "open update" on public.%I for update to anon, authenticated using (true) with check (true)', t);
+    execute format('create policy "open delete" on public.%I for delete to anon, authenticated using (true)', t);
+    begin
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    exception when duplicate_object then null;
+    end;
+  end loop;
+end $$;
+
+-- ───────── Admin ─────────
+-- Die PIN steht NICHT in dieser Datei (sie liegt öffentlich auf GitHub).
+-- Setze sie einmalig separat im SQL Editor:
+--   insert into public.app_admin (id, pin) values (1, 'DEINE-PIN') on conflict (id) do update set pin = excluded.pin;
+create table if not exists public.app_admin (
+  id  integer primary key default 1 check (id = 1),
+  pin text not null check (char_length(pin) >= 4)
+);
+alter table public.app_admin enable row level security;   -- keine Regeln = von außen nicht lesbar
+revoke all on public.app_admin from anon, authenticated;
+
+create or replace function public.admin_ok(p_pin text) returns boolean
+language sql security definer set search_path = public stable as $$
+  select exists (select 1 from public.app_admin where id = 1 and pin = p_pin)
+$$;
+
+create or replace function public.admin_login(p_pin text) returns boolean
+language sql security definer set search_path = public stable as $$
+  select public.admin_ok(p_pin)
+$$;
+
+create or replace function public.admin_rename(p_pin text, p_id text, p_name text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.admin_ok(p_pin) then raise exception 'Falsche PIN'; end if;
+  if char_length(trim(p_name)) = 0 then raise exception 'Name fehlt'; end if;
+  update public.profiles set name = left(trim(p_name), 20) where id = p_id;
+end $$;
+
+create or replace function public.admin_set_balance(p_pin text, p_id text, p_balance integer) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.admin_ok(p_pin) then raise exception 'Falsche PIN'; end if;
+  update public.profiles set balance = greatest(0, p_balance) where id = p_id;
+end $$;
+
+create or replace function public.admin_delete(p_pin text, p_id text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.admin_ok(p_pin) then raise exception 'Falsche PIN'; end if;
+  delete from public.bj_seats where pid = p_id;
+  delete from public.pk_seats where pid = p_id;
+  delete from public.profiles where id = p_id;
+end $$;
+
+revoke execute on function public.admin_ok(text) from anon, authenticated, public;
+grant execute on function public.admin_login(text), public.admin_rename(text, text, text),
+  public.admin_set_balance(text, text, integer), public.admin_delete(text, text) to anon, authenticated;

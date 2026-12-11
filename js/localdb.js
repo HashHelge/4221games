@@ -2,7 +2,8 @@
 // Nur für Blackjack, wenn keine Online-Verbindung eingerichtet ist. Daten bleiben auf diesem Gerät.
 
 const KEY = "4221-localdb";
-const PK = { profiles: ["id"], bj_seats: ["seat"], bj_state: ["id"], bj_actions: ["id"], bj_payouts: ["round", "pid"] };
+const PK = { profiles: ["id"], bj_seats: ["seat"], bj_state: ["id"], bj_actions: ["id"], bj_payouts: ["round", "pid"], pk_seats: ["seat"], pk_state: ["id"], pk_actions: ["id"] };
+const SEATS_T = ["bj_seats", "pk_seats"];
 const iso = () => new Date().toISOString();
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
 
@@ -12,7 +13,8 @@ function berlin(d = new Date()) {
 }
 const period = () => { const b = berlin(); return `${b.date}-${b.hour >= 12 ? 2 : 1}`; };
 
-let db = { profiles: [], bj_seats: [], bj_state: [{ id: "main", host: null, version: 0, state: {}, updated_at: iso() }], bj_actions: [], bj_payouts: [] };
+let db = { profiles: [], bj_seats: [], bj_state: [{ id: "main", host: null, version: 0, state: {}, updated_at: iso() }], bj_actions: [], bj_payouts: [],
+  pk_seats: [], pk_state: [{ id: "main", host: null, version: 0, state: {}, updated_at: iso() }], pk_actions: [] };
 try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved?.profiles) db.profiles = saved.profiles; } catch { /* egal */ }
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ profiles: db.profiles })); } catch { /* egal */ } };
 
@@ -27,8 +29,8 @@ function emit(table, type, row) {
 
 function defaults(t) {
   if (t === "profiles") return { flair: null, avatar: null, balance: 1000, last_claim: period(), trash_day: null, trash_count: 0, created_at: iso(), updated_at: iso() };
-  if (t === "bj_seats") return { sat_at: iso(), last_seen: iso() };
-  if (t === "bj_actions") return { id: uid(), created_at: iso() };
+  if (SEATS_T.includes(t)) return { sat_at: iso(), last_seen: iso() };
+  if (t === "bj_actions" || t === "pk_actions") return { id: uid(), created_at: iso() };
   return {};
 }
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -54,14 +56,14 @@ class Q {
       if (this.l) rows = rows.slice(0, this.l);
     } else if (this.op === "insert") {
       const row = { ...defaults(this.t), ...this.p };
-      const dup = T.some((r) => PK[this.t].every((k) => r[k] === row[k])) || (this.t === "bj_seats" && T.some((r) => r.pid === row.pid));
+      const dup = T.some((r) => PK[this.t].every((k) => r[k] === row[k])) || (SEATS_T.includes(this.t) && T.some((r) => r.pid === row.pid));
       if (dup) return { data: null, error: { code: "23505", message: "duplicate" } };
       T.push(row); rows = [clone(row)]; emit(this.t, "INSERT", row);
     } else if (this.op === "update") {
       rows = [];
       for (const r of T.filter(m)) {
         Object.assign(r, this.p);
-        if (this.t === "bj_seats") r.last_seen = iso(); else r.updated_at = iso();
+        if (SEATS_T.includes(this.t)) r.last_seen = iso(); else r.updated_at = iso();
         rows.push(clone(r)); emit(this.t, "UPDATE", r);
       }
     } else {
@@ -80,6 +82,17 @@ function rpc(name, a = {}) {
   const touchProfile = (p) => { p.updated_at = iso(); emit("profiles", "UPDATE", p); persist(); };
   let data = null;
   if (name === "bj_now") data = Date.now();
+  else if (name === "pk_takeover") {
+    const ps = db.pk_state[0];
+    const seated = (id) => db.pk_seats.some((s) => s.pid === id);
+    if (seated(a.p_id) && (!ps.host || ps.host === a.p_id || !seated(ps.host) || Date.now() - Date.parse(ps.updated_at) > 10000)) {
+      ps.host = a.p_id; ps.version++; ps.updated_at = iso(); emit("pk_state", "UPDATE", ps);
+    }
+    data = clone(ps);
+  } else if (name === "casino_tip") {
+    const p = prof(a.p_id);
+    if (p && p.balance >= 50) { p.balance -= 50; touchProfile(p); data = { ok: true, balance: p.balance }; } else data = { ok: false };
+  }
   else if (name === "bj_takeover") {
     const seated = (id) => db.bj_seats.some((s) => s.pid === id);
     if (seated(a.p_id) && (!st.host || st.host === a.p_id || !seated(st.host) || Date.now() - Date.parse(st.updated_at) > 10000)) {

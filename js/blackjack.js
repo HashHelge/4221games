@@ -3,10 +3,11 @@
 import { getSupabase, supabaseConfigured, toast, escapeHtml } from "./common.js";
 import { createLocalClient } from "./localdb.js";
 import { myId, localName, localFlair, avatarHtml, nameHtml, euro, leaderboardHtml, FLAIRS } from "./profile.js";
+import { TIP, payTip, currentThanks } from "./casino.js";
 
 /* ═════════════ Einstellungen ═════════════ */
 const SEATS = 5;
-const CHIPS = [10, 50, 100, 200, 500];
+const CHIPS = [10, 50, 100, 200, 500, 1000];
 const DECKS = 6;
 const T_BET = 15000;      // Setzzeit ab dem ersten Einsatz
 const T_TURN = 20000;     // Bedenkzeit pro Zug
@@ -334,6 +335,10 @@ function finishRound(st, t) {
 }
 
 function applyAction(st, a, t) {
+  if (a.type === "tip") {
+    st.thanks = { name: profiles.get(a.pid)?.name || "Gast", at: t, n: (st.thanks?.n || 0) + 1 };
+    return;
+  }
   const seated = seats.some((s) => s.seat === a.seat && s.pid === a.pid);
   if (a.type === "bet") {
     if (st.phase !== "betting" || !seated) return;
@@ -453,6 +458,18 @@ async function trash() {
   else if (data?.why === "limit") toast("Der Müll ist für heute leer. 🗑️");
   else toast("Nur Bananenschalen hier. 🍌");
   refreshProfiles();
+}
+
+let localThanks = null;
+async function tip() {
+  const p = myProfile();
+  if (!p) return toast("Setz dich erst einmal an den Tisch.");
+  if (p.balance < TIP) return toast("Für Trinkgeld reicht's gerade nicht 😅");
+  if (!(await payTip(sb, ME))) return toast("Trinkgeld hat nicht geklappt");
+  localThanks = { name: p.name, at: now(), n: Math.floor(Math.random() * 60) };
+  burst("−" + TIP + " €");
+  if (S.round) await sb.from("bj_actions").insert({ round: S.round, pid: ME, seat: mySeat() ?? -1, type: "tip", amount: TIP });
+  refreshProfiles(); renderTimers();
 }
 
 function burst(text) {
@@ -613,7 +630,9 @@ function renderSide() {
       <div class="wallet-top">${avatarHtml(p, "md")}<div class="sp-text"><span class="sp-name">${nameHtml(p)}</span><span class="label">Kontostand</span></div></div>
       <div class="wallet-bal">${euro(p.balance)}</div>
       ${canClaim ? `<button class="btn primary block" id="claimBtn">🎁 1.000 € abholen</button>` : `<div class="wallet-next">Nächste 1.000 € ab ${next} Uhr</div>`}
+      <button class="btn ghost block tip-btn" id="tipBtn" ${p.balance < TIP ? "disabled" : ""}>🪙 Croupier ${TIP} € Trinkgeld geben</button>
       <a class="wallet-edit" href="index.html">Profil bearbeiten</a>`;
+    $("#tipBtn").onclick = tip;
     if (canClaim) $("#claimBtn").onclick = claim;
   }
   keep.forEach((k) => w.appendChild(k));
@@ -625,6 +644,10 @@ function renderSide() {
 }
 
 function renderTimers() {
+  const say = currentThanks(S.thanks, localThanks, now());
+  const bub = $("#dealerSay");
+  bub.textContent = say;
+  bub.classList.toggle("show", Boolean(say));
   const dl = S.deadline;
   const total = S.phase === "betting" ? T_BET : S.phase === "playing" ? T_TURN : S.phase === "result" ? T_RESULT : 0;
   const left = dl ? Math.max(0, dl - now()) : 0;

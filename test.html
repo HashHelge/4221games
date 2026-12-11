@@ -112,7 +112,7 @@
       const sb = createClient(url, key);
 
       // 3 · Projekt erreichbar + Tabellen
-      for (const t of ["chess_games", "chess_chat", "imposter_rooms", "imposter_players", "profiles", "bj_seats", "bj_state", "bj_actions"]) {
+      for (const t of ["chess_games", "chess_chat", "imposter_rooms", "imposter_players", "profiles", "bj_seats", "bj_state", "bj_actions", "pk_seats", "pk_state", "pk_actions"]) {
         const c = add("Tabelle " + t + " lesen");
         const { error } = await sb.from(t).select("*", { count: "exact", head: true });
         if (!error) { c.ok("Zugriff klappt"); continue; }

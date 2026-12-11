@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Admin · 4221-Games</title>
+  <meta name="theme-color" content="#008a3e">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/theme.js"></script>
+  <style>
+    .admin { max-width: 980px; margin: 0 auto; }
+    .adm-login { max-width: 380px; margin: 40px auto; }
+    .adm-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+    .adm-bar input { flex: 1 1 220px; }
+    .adm-stats { color: var(--muted); font-size: 14px; }
+    .adm-list { display: flex; flex-direction: column; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+    .adm-row { display: grid; grid-template-columns: auto minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 12px; align-items: center; background: var(--surface); padding: 12px 14px; }
+    .adm-who { display: flex; flex-direction: column; min-width: 0; }
+    .adm-who b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .adm-who small { color: var(--muted); font-family: var(--mono); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .adm-bal { font-variant-numeric: tabular-nums; font-weight: 600; }
+    .adm-bal small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
+    .adm-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .adm-actions .btn { padding: 8px 12px; font-size: 13px; }
+    .adm-edit { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .adm-edit input { flex: 1 1 180px; }
+    @media (max-width: 640px) { .adm-row { grid-template-columns: auto minmax(0, 1fr); } .adm-bal { grid-column: 2; } .adm-actions { grid-column: 1 / -1; justify-content: flex-start; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="./">4221<span>—</span>Games</a>
+      <div class="top-right"><span class="crumb">Admin</span><button class="theme-btn" data-theme-toggle type="button" aria-label="Farbmodus wechseln"></button></div>
+    </header>
+    <main class="admin">
+      <section id="login" class="adm-login panel stack" style="gap:14px">
+        <h1 class="title" style="font-size:32px;margin:0">Admin</h1>
+        <p class="sub" style="margin:0">Konten umbenennen, Kontostand ändern oder löschen.</p>
+        <form id="loginForm" class="stack" style="gap:10px">
+          <label class="label" for="pin">PIN</label>
+          <input type="text" id="pin" inputmode="text" autocomplete="off" style="-webkit-text-security:disc" required>
+          <button class="btn primary" type="submit">Anmelden</button>
+        </form>
+        <p class="note hidden" id="noDb">Das Admin-Tool braucht die Online-Verbindung (Supabase).</p>
+      </section>
+
+      <section id="panel" class="hidden">
+        <div class="adm-bar">
+          <input type="text" id="search" placeholder="Suchen …" autocomplete="off">
+          <span class="adm-stats" id="stats"></span>
+          <button class="btn ghost" id="logout">Abmelden</button>
+        </div>
+        <div class="adm-list" id="list"></div>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>
