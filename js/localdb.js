@@ -3,7 +3,7 @@
 
 const KEY = "4221-localdb";
 const PK = { profiles: ["id"], bj_seats: ["seat"], bj_state: ["id"], bj_actions: ["id"], bj_payouts: ["round", "pid"], pk_seats: ["seat"], pk_state: ["id"], pk_actions: ["id"],
-  casino_state: ["id"], casino_present: ["game", "pid"], casino_actions: ["id"] };
+  casino_state: ["id"], casino_present: ["game", "pid"], casino_actions: ["id"], duel_games: ["id"], game_rewards: ["ref", "pid"] };
 const SEATS_T = ["bj_seats", "pk_seats"];
 const iso = () => new Date().toISOString();
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
@@ -16,7 +16,7 @@ const period = () => { const b = berlin(); return `${b.date}-${b.hour >= 12 ? 2 
 
 let db = { profiles: [], bj_seats: [], bj_state: [{ id: "main", host: null, version: 0, state: {}, updated_at: iso() }], bj_actions: [], bj_payouts: [],
   pk_seats: [], pk_state: [{ id: "main", host: null, version: 0, state: {}, updated_at: iso() }], pk_actions: [],
-  casino_state: ["roulette", "crash"].map((id) => ({ id, host: null, version: 0, state: {}, updated_at: iso() })), casino_present: [], casino_actions: [] };
+  casino_state: ["roulette", "crash"].map((id) => ({ id, host: null, version: 0, state: {}, updated_at: iso() })), casino_present: [], casino_actions: [], duel_games: [], game_rewards: [] };
 try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved?.profiles) db.profiles = saved.profiles; } catch { /* egal */ }
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ profiles: db.profiles })); } catch { /* egal */ } };
 
@@ -34,6 +34,7 @@ function defaults(t) {
   if (SEATS_T.includes(t)) return { sat_at: iso(), last_seen: iso() };
   if (t === "bj_actions" || t === "pk_actions" || t === "casino_actions") return { id: uid(), created_at: iso(), data: null };
   if (t === "casino_present") return { last_seen: iso() };
+  if (t === "duel_games") return { version: 0, finished: false, state: {}, created_at: iso(), updated_at: iso() };
   return {};
 }
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -104,6 +105,34 @@ function rpc(name, a = {}) {
       cs.host = a.p_id; cs.version++; cs.updated_at = iso(); emit("casino_state", "UPDATE", cs);
     }
     data = cs ? clone(cs) : null;
+  } else if (name === "plinko_drop") {
+    const M = [16, 9, 2, 1.4, 1.4, 1.2, 1.1, 1, 0.5, 1, 1.1, 1.2, 1.4, 1.4, 2, 9, 16];
+    const p = prof(a.p_id);
+    if (![10, 50, 100, 200, 500, 1000].includes(a.p_bet) || !(a.p_count >= 1 && a.p_count <= 10)) data = { ok: false, why: "input" };
+    else if (!p) data = { ok: false, why: "profile" };
+    else if (p.balance < a.p_bet * a.p_count) data = { ok: false, why: "money" };
+    else {
+      const balls = [];
+      let total = 0;
+      for (let i = 0; i < a.p_count; i++) {
+        let path = "", k = 0;
+        for (let r = 0; r < 16; r++) { if (Math.random() < 0.5) path += "L"; else { path += "R"; k++; } }
+        const pay = Math.floor(a.p_bet * M[k]);
+        total += pay;
+        balls.push({ path, bucket: k, mult: M[k], payout: pay });
+      }
+      p.balance = p.balance - a.p_bet * a.p_count + total; touchProfile(p);
+      data = { ok: true, balance: p.balance, balls };
+    }
+  } else if (name === "game_reward") {
+    const amt = { win: 250, lose: 100, draw: 175 }[a.p_result] || 0;
+    const p = prof(a.p_id), today = berlin().date, lim = a.p_game === "imposter" ? 20 : 10;
+    const used = db.game_rewards.filter((x) => x.pid === a.p_id && x.game === a.p_game && x.day === today).length;
+    if (!amt) data = { ok: false, why: "input" };
+    else if (!p) data = { ok: false, why: "profile" };
+    else if (used >= lim) data = { ok: false, why: "limit", limit: lim };
+    else if (db.game_rewards.some((x) => x.ref === a.p_ref && x.pid === a.p_id)) data = { ok: false, why: "done" };
+    else { db.game_rewards.push({ ref: a.p_ref, pid: a.p_id, game: a.p_game, amount: amt, day: today }); p.balance += amt; touchProfile(p); data = { ok: true, amount: amt, balance: p.balance, left: lim - used - 1 }; }
   } else if (name === "casino_tip") {
     const p = prof(a.p_id);
     if (p && p.balance >= 50) { p.balance -= 50; touchProfile(p); data = { ok: true, balance: p.balance }; } else data = { ok: false };

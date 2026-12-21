@@ -27,6 +27,14 @@ let localThanks = null;
 let raiseTo = null;
 let leaveArmed = false;
 const seenCards = new Set();
+const lastHtml = new Map();
+// Setzt innerHTML nur, wenn sich der Inhalt wirklich geändert hat
+function setHtml(el, html) {
+  if (lastHtml.get(el) === html) return false;
+  lastHtml.set(el, html);
+  el.innerHTML = html;
+  return true;
+}
 const settled = new Set();
 
 const myProfile = () => profiles.get(ME) || null;
@@ -332,7 +340,7 @@ function renderBoard() {
   const board = S.board || [];
   let html = "";
   for (let i = 0; i < 5; i++) html += board[i] ? cardHtml(board[i], `${S.round}-b-${i}-${board[i]}`) : `<div class="pcard slot"></div>`;
-  $("#board").innerHTML = html;
+  setHtml($("#board"), html);
   const pot = L.potTotal(S);
   $("#pot").textContent = pot ? "Pot " + euro(pot) : "";
   const res = S.phase === "showdown" ? S.result : null;
@@ -384,8 +392,7 @@ function renderSeats() {
     }
     html += `</div>`;
   }
-  box.innerHTML = html;
-  box.querySelectorAll("[data-sit]").forEach((b) => (b.onclick = () => sit(+b.dataset.sit)));
+  if (setHtml(box, html)) box.querySelectorAll("[data-sit]").forEach((b) => (b.onclick = () => sit(+b.dataset.sit)));
 }
 
 function renderControls() {

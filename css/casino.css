@@ -50,3 +50,8 @@
 @keyframes csgal { 0%, 100% { transform: rotate(-34deg); } 50% { transform: rotate(26deg); } }
 @keyframes csgal2 { 0%, 100% { transform: rotate(28deg); } 50% { transform: rotate(-28deg); } }
 @media (prefers-reduced-motion: reduce) { .mini-wheel, .cs-cr .leg { animation: none; } }
+
+.cs-tile.wide { grid-column: 1 / -1; }
+.cs-pl { background: #0f212e; }
+.cs-pl svg { height: 128px; width: auto; }
+.cs-new { font-size: 12px; font-weight: 700; background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 2px 8px; vertical-align: middle; margin-left: 6px; letter-spacing: 0; }

@@ -1,0 +1,103 @@
+/* ───────── Zweier-Spiele (Vier gewinnt, Schiffe versenken) ───────── */
+main.duel-main { padding: 18px 0 48px; }
+.duel-menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; max-width: 900px; margin: 0 auto; }
+@media (max-width: 720px) { .duel-menu { grid-template-columns: minmax(0, 1fr); } }
+.duel-menu .panel { display: flex; flex-direction: column; gap: 12px; }
+.duel-menu h2 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+.duel-menu p { margin: 0; color: var(--muted); font-size: 14px; }
+.duel-head { max-width: 900px; margin: 0 auto 18px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; flex-wrap: wrap; }
+.seg button { border: 0; background: var(--surface); padding: 9px 14px; cursor: pointer; font-weight: 600; min-width: 44px; color: var(--text); }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: var(--accent-ink); }
+.open-list { display: flex; flex-direction: column; gap: 6px; }
+.open-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.open-row .lb-name { flex: 1; }
+.open-row small { color: var(--muted); font-size: 12px; }
+.open-row .btn { padding: 8px 14px; font-size: 14px; }
+.join-row { display: flex; gap: 8px; }
+.join-row input { flex: 1; min-width: 0; }
+
+.duel-game { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; align-items: start; max-width: 1100px; margin: 0 auto; }
+@media (max-width: 900px) { .duel-game { grid-template-columns: minmax(0, 1fr); } }
+.duel-side { display: flex; flex-direction: column; gap: 12px; }
+.duel-status { padding: 16px; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+.duel-status small { display: block; font-size: 13px; color: var(--muted); font-weight: 400; margin-top: 2px; }
+.duel-players { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+.dp { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; border: 2px solid transparent; }
+.dp.turn { border-color: var(--accent); background: var(--surface-2); }
+.dp .lb-name { flex: 1; }
+.dp-token { width: 22px; height: 22px; border-radius: 50%; flex: none; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .2); }
+.dp-token.p1 { background: #e53935; } .dp-token.p2 { background: #fbc02d; }
+.duel-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.duel-actions .btn { flex: 1 1 auto; padding: 11px 14px; font-size: 14px; }
+.duel-share { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.duel-share code { font-family: var(--mono); font-size: 22px; letter-spacing: .2em; color: var(--accent); font-weight: 600; }
+
+/* Vier gewinnt */
+.c4-wrap { width: min(100%, 640px, calc((100dvh - 200px) * 7 / 6.4)); margin: 0 auto; }
+.c4-cols { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0; height: 44px; }
+.c4-cols button { border: 0; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+.c4-cols button:disabled { cursor: default; }
+.c4-cols .ghost { width: 70%; aspect-ratio: 1; max-height: 40px; border-radius: 50%; opacity: 0; transition: opacity .15s; }
+.c4-cols button:hover:not(:disabled) .ghost { opacity: .55; }
+.c4-board {
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 2.2%; padding: 3%; border-radius: 18px;
+  background: linear-gradient(180deg, #1c7d46, #0f5a31); box-shadow: inset 0 -6px 0 rgba(0, 0, 0, .25), 0 20px 50px -24px var(--shadow);
+}
+.c4-cell { aspect-ratio: 1; border-radius: 50%; background: var(--bg); box-shadow: inset 0 4px 8px rgba(0, 0, 0, .35); position: relative; cursor: pointer; border: 0; padding: 0; }
+.c4-cell:disabled { cursor: default; }
+.c4-disc { position: absolute; inset: 6%; border-radius: 50%; box-shadow: inset 0 -5px 0 rgba(0, 0, 0, .22), inset 0 4px 0 rgba(255, 255, 255, .25); }
+.c4-disc.p1 { background: #e53935; } .c4-disc.p2 { background: #fbc02d; }
+.c4-disc.drop { animation: c4drop var(--dur, .4s) cubic-bezier(.45, 0, .7, 1.25); }
+@keyframes c4drop { from { transform: translateY(var(--from)); } to { transform: none; } }
+.c4-disc.win { animation: c4win .9s ease-in-out infinite; box-shadow: 0 0 0 4px #fff, 0 0 18px rgba(255, 255, 255, .8); }
+@keyframes c4win { 50% { transform: scale(.86); } }
+.c4-disc.last::after { content: ""; position: absolute; inset: 38%; border-radius: 50%; background: rgba(255, 255, 255, .55); }
+@media (prefers-reduced-motion: reduce) { .c4-disc.drop, .c4-disc.win { animation: none; } }
+
+/* Schiffe versenken */
+.bs-area { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.bs-boards { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .bs-boards { grid-template-columns: minmax(0, 1fr); } }
+.bs-board-wrap { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.bs-board-wrap h3 { margin: 0; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+.bs-board-wrap h3 small { color: var(--muted); font-weight: 500; font-size: 13px; }
+.bs-grid {
+  display: grid; grid-template-columns: 22px repeat(10, minmax(0, 1fr)); grid-template-rows: 22px repeat(10, auto); gap: 2px;
+  background: linear-gradient(180deg, #0f4c6b, #0b3550); padding: 8px; border-radius: 14px; max-width: min(560px, calc((100dvh - 150px) * 1.05)); width: 100%;
+  box-shadow: 0 18px 40px -24px var(--shadow);
+}
+.bs-grid.small { max-width: 420px; }
+.bs-lab { color: rgba(255, 255, 255, .6); font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.bs-cell {
+  aspect-ratio: 1; border: 0; padding: 0; border-radius: 4px; background: rgba(255, 255, 255, .08); position: relative; cursor: default;
+}
+.bs-cell.aim { cursor: crosshair; }
+.bs-cell.aim:hover { background: rgba(255, 255, 255, .25); box-shadow: inset 0 0 0 2px #fff; }
+.bs-cell.ship { background: #9aa9b4; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .25); }
+.bs-cell.prev { background: rgba(95, 227, 154, .7); }
+.bs-cell.prev.bad { background: rgba(224, 90, 79, .75); }
+.bs-cell.miss::after { content: ""; position: absolute; inset: 38%; border-radius: 50%; background: rgba(255, 255, 255, .75); }
+.bs-cell.water::after { content: ""; position: absolute; inset: 42%; border-radius: 50%; background: rgba(255, 255, 255, .3); }
+.bs-cell.hit { background: #f0663a; }
+.bs-cell.hit::after { content: "✕"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: clamp(10px, 2.2vw, 18px); }
+.bs-cell.sunk { background: #8e1b1b; }
+.bs-cell.sunk::after { content: "✕"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: rgba(255, 255, 255, .7); font-weight: 800; font-size: clamp(10px, 2.2vw, 18px); }
+.bs-cell.fresh { animation: bsfresh .5s ease-out; }
+@keyframes bsfresh { from { transform: scale(1.5); filter: brightness(1.6); } to { transform: none; } }
+.bs-fleet { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.bs-fleet div { display: flex; align-items: center; gap: 8px; }
+.bs-fleet .pips { display: inline-flex; gap: 2px; }
+.bs-fleet .pips i { width: 10px; height: 10px; border-radius: 2px; background: var(--muted); opacity: .6; }
+.bs-fleet .pips i.h { background: #f0663a; opacity: 1; }
+.bs-fleet .sunk { text-decoration: line-through; color: var(--muted); }
+.bs-fleet .sunk .pips i { background: #8e1b1b; opacity: 1; }
+.bs-setup { display: flex; flex-direction: column; gap: 10px; }
+.bs-ships { display: flex; flex-wrap: wrap; gap: 6px; }
+.bs-ships button { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 10px; cursor: pointer; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; color: var(--text); }
+.bs-ships button.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.bs-ships button.done { opacity: .5; }
+.bs-ships .pips { display: inline-flex; gap: 2px; }
+.bs-ships .pips i { width: 9px; height: 9px; border-radius: 2px; background: #9aa9b4; }
+.bs-board-wrap.setup .bs-grid { max-width: min(560px, max(300px, calc((100dvh - 430px) * 1.05))); }

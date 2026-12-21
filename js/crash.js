@@ -1,6 +1,6 @@
 // Crash mit grünem Pferd: Der Multiplikator steigt, solange das Pferd galoppiert.
 // Wer vor dem Sturz auszahlt, gewinnt Einsatz × Multiplikator.
-import { getSupabase, supabaseConfigured, toast, escapeHtml } from "./common.js";
+import { getSupabase, supabaseConfigured, toast, escapeHtml, ts } from "./common.js";
 import { createLocalClient } from "./localdb.js";
 import { myId, euro, leaderboardHtml, avatarHtml } from "./profile.js";
 import { currentThanks } from "./casino.js";
@@ -66,7 +66,8 @@ function hostStep(st, acts, t) {
     } else if (a.type === "cashout" && st.phase === "running") {
       const b = st.bets[a.pid];
       if (!b || b.out) continue;
-      const elapsed = Date.parse(a.created_at) - st.start;   // Serverzeit des Klicks
+      let elapsed = ts(a.created_at) - st.start;   // Serverzeit des Klicks
+      if (!Number.isFinite(elapsed)) elapsed = t - st.start; // Zeitstempel unlesbar: Zeitpunkt der Verarbeitung
       const point = secret?.round === st.round ? secret.point : null;
       if (point !== null && elapsed > msFor(point)) continue;   // zu spät
       b.out = Math.min(mult(elapsed), point ?? Infinity);
@@ -80,6 +81,12 @@ function hostStep(st, acts, t) {
     return true;
   }
   if (st.phase === "running") {
+    // Hängengebliebene Runde (z. B. alle hatten den Tab zu): ohne Abrechnung neu starten
+    if (!Number.isFinite(st.start) || t - st.start > msFor(MAX_POINT) + 15000) {
+      const keep = { history: st.history, thanks: st.thanks };
+      newRound(st, t); Object.assign(st, keep);
+      return true;
+    }
     if (secret?.round !== st.round) {
       // Host hat mitten in der Runde gewechselt: neuen Absturzpunkt oberhalb des aktuellen Stands ziehen
       const cur = mult(t - st.start);
@@ -102,6 +109,11 @@ function hostStep(st, acts, t) {
 
 const canvas = () => $("#crCanvas");
 function drawScene() {
+  try { drawFrame(); } catch (e) { console.error(e); }
+  requestAnimationFrame(drawScene);
+}
+
+function drawFrame() {
   const S = room?.state || {};
   const t = room ? room.now() : Date.now();
   const cv = canvas();
@@ -112,7 +124,7 @@ function drawScene() {
   ctx.clearRect(0, 0, W, H);
 
   let elapsed = 0, m = 1, crashed = false;
-  if (S.phase === "running") { elapsed = Math.max(0, t - S.start); m = mult(elapsed); }
+  if (S.phase === "running") { elapsed = Math.min(msFor(MAX_POINT), Math.max(0, t - S.start)); m = mult(elapsed); }
   if (S.phase === "crashed") { crashed = true; m = S.crash; elapsed = msFor(S.crash); }
 
   const small = W < 520;
@@ -168,7 +180,6 @@ function drawScene() {
   else { big.textContent = ""; big.className = "cr-mult"; }
 
   updateCashButton(m);
-  requestAnimationFrame(drawScene);
 }
 
 function placeHorse(x, y, angle, crashed, idle, scale = 1) {

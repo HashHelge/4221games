@@ -264,3 +264,10 @@ input[type=text]:focus { border-color: var(--accent); }
 .pf-transfer input { font-size: 13px; }
 
 @media (max-width: 760px) { .games { grid-template-columns: minmax(0, 1fr); } }
+
+/* Startseite: 5 Spiele – Casino über zwei Spalten */
+.games .game-card[href="casino.html"] { grid-column: span 2; }
+@media (max-width: 760px) { .games .game-card[href="casino.html"] { grid-column: auto; } }
+.c4-glyph { display: inline-grid; grid-template-columns: repeat(2, 14px); gap: 4px; }
+.c4-glyph i { width: 14px; height: 14px; border-radius: 50%; background: #e53935; }
+.c4-glyph i:nth-child(2), .c4-glyph i:nth-child(3) { background: #fbc02d; }

@@ -499,3 +499,105 @@ begin
   delete from public.casino_present where pid = p_id;
   delete from public.profiles where id = p_id;
 end $$;
+
+-- ═════════════════════════════════════════════════════════════
+--  Plinko, Zweier-Spiele (Vier gewinnt, Schiffe versenken), Belohnungen
+-- ═════════════════════════════════════════════════════════════
+
+-- Plinko: 16 Reihen, Zufall und Auszahlung auf dem Server
+create or replace function public.plinko_drop(p_id text, p_bet integer, p_count integer) returns jsonb language plpgsql as $$
+declare
+  mults numeric[] := array[16, 9, 2, 1.4, 1.4, 1.2, 1.1, 1, 0.5, 1, 1.1, 1.2, 1.4, 1.4, 2, 9, 16];
+  bal integer; total integer := 0; i integer; r integer; k integer; path text; pay integer; balls jsonb := '[]'::jsonb;
+begin
+  if p_bet not in (10, 50, 100, 200, 500, 1000) or p_count < 1 or p_count > 10 then
+    return jsonb_build_object('ok', false, 'why', 'input');
+  end if;
+  select balance into bal from public.profiles where id = p_id for update;
+  if bal is null then return jsonb_build_object('ok', false, 'why', 'profile'); end if;
+  if bal < p_bet * p_count then return jsonb_build_object('ok', false, 'why', 'money'); end if;
+  for i in 1..p_count loop
+    path := ''; k := 0;
+    for r in 1..16 loop
+      if random() < 0.5 then path := path || 'L'; else path := path || 'R'; k := k + 1; end if;
+    end loop;
+    pay := floor(p_bet * mults[k + 1])::int;
+    total := total + pay;
+    balls := balls || jsonb_build_object('path', path, 'bucket', k, 'mult', mults[k + 1], 'payout', pay);
+  end loop;
+  update public.profiles set balance = balance - p_bet * p_count + total where id = p_id returning balance into bal;
+  return jsonb_build_object('ok', true, 'balance', bal, 'balls', balls);
+end $$;
+
+-- Zweier-Spiele: Vier gewinnt ('c4') und Schiffe versenken ('bs')
+create table if not exists public.duel_games (
+  id         text primary key,
+  game       text not null,
+  p1         text,
+  p2         text,
+  p1_name    text,
+  p2_name    text,
+  state      jsonb not null default '{}',
+  version    integer not null default 0,
+  finished   boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists duel_games_open on public.duel_games (game, finished, created_at);
+drop trigger if exists bj_touch on public.duel_games;
+create trigger bj_touch before update on public.duel_games for each row execute function public.bj_touch();
+
+-- Belohnungen: Sieg 250 €, Niederlage 100 €, Remis 175 €; pro Spiel und Person nur einmal; Tageslimit
+create table if not exists public.game_rewards (
+  ref        text not null,
+  pid        text not null,
+  game       text not null,
+  amount     integer not null,
+  day        date not null,
+  created_at timestamptz not null default now(),
+  primary key (ref, pid)
+);
+
+create or replace function public.game_reward(p_id text, p_game text, p_ref text, p_result text) returns jsonb language plpgsql as $$
+declare
+  amt integer := case p_result when 'win' then 250 when 'lose' then 100 when 'draw' then 175 else 0 end;
+  today date := (now() at time zone 'Europe/Berlin')::date;
+  lim integer := case p_game when 'imposter' then 20 else 10 end;
+  used integer; b integer;
+begin
+  if amt = 0 or p_game not in ('schach', 'c4', 'bs', 'imposter') then return jsonb_build_object('ok', false, 'why', 'input'); end if;
+  if not exists (select 1 from public.profiles where id = p_id) then return jsonb_build_object('ok', false, 'why', 'profile'); end if;
+  select count(*) into used from public.game_rewards where pid = p_id and game = p_game and day = today;
+  if used >= lim then return jsonb_build_object('ok', false, 'why', 'limit', 'limit', lim); end if;
+  insert into public.game_rewards (ref, pid, game, amount, day) values (p_ref, p_id, p_game, amt, today) on conflict do nothing;
+  if not found then return jsonb_build_object('ok', false, 'why', 'done'); end if;
+  update public.profiles set balance = balance + amt where id = p_id returning balance into b;
+  return jsonb_build_object('ok', true, 'amount', amt, 'balance', b, 'left', lim - used - 1);
+end $$;
+
+grant select, insert, update, delete on public.duel_games to anon, authenticated;
+grant select on public.game_rewards to anon, authenticated;
+grant execute on function public.plinko_drop(text, integer, integer), public.game_reward(text, text, text, text) to anon, authenticated;
+alter table public.duel_games   enable row level security;
+alter table public.game_rewards enable row level security;
+drop policy if exists "open read" on public.game_rewards;
+create policy "open read" on public.game_rewards for select to anon, authenticated using (true);
+do $$
+declare t text := 'duel_games';
+begin
+  execute format('drop policy if exists "open read"   on public.%I', t);
+  execute format('drop policy if exists "open insert" on public.%I', t);
+  execute format('drop policy if exists "open update" on public.%I', t);
+  execute format('drop policy if exists "open delete" on public.%I', t);
+  execute format('create policy "open read"   on public.%I for select to anon, authenticated using (true)', t);
+  execute format('create policy "open insert" on public.%I for insert to anon, authenticated with check (true)', t);
+  execute format('create policy "open update" on public.%I for update to anon, authenticated using (true) with check (true)', t);
+  execute format('create policy "open delete" on public.%I for delete to anon, authenticated using (true)', t);
+  begin
+    execute format('alter publication supabase_realtime add table public.%I', t);
+  exception when duplicate_object then null;
+  end;
+end $$;
+
+-- Optional: alte Zweier-Spiele aufräumen
+-- delete from public.duel_games where updated_at < now() - interval '7 days';

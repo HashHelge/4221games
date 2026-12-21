@@ -2,6 +2,7 @@ import { Chess } from "https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm";
 import { getSupabase, supabaseConfigured, clientId, toast, escapeHtml } from "./common.js";
 import { BOTS, loadBot, chooseMove } from "./bots.js";
 import { warmUp } from "./engine.js";
+import { claimReward } from "./rewards.js";
 
 /* ═════════════ Einstellungen ═════════════ */
 
@@ -729,6 +730,19 @@ function render() {
   renderStatus();
   renderMoves();
   renderResultCard();
+  maybeReward();
+}
+
+// Belohnung (online und gegen Bot): Sieg 250 €, Niederlage 100 €, Remis 175 € – ab 10 Halbzügen
+function maybeReward() {
+  const res = currentResult();
+  if (!res || history.length < 10 || !myColor) return;
+  let ref;
+  if (mode === "online" && online.row?.white && online.row?.black) ref = online.id;
+  else if (mode === "bot" && bot.ref) ref = bot.ref;
+  else return;
+  const outcome = res.result === "½-½" ? "draw" : (res.result === "1-0") === (myColor === "w") ? "win" : "lose";
+  claimReward("schach", ref, outcome);
 }
 
 function shownPosition() {
@@ -1086,6 +1100,7 @@ async function startBot() {
   try { bot.data = await loadBot(bot.def); } catch { return toast("Bot-Daten konnten nicht geladen werden"); }
   stopOnline();
   bot.gid++; bot.thinking = false; bot.last = null;
+  bot.ref = "bot-" + ME + "-" + Date.now();
   const mine = bot.pick === "random" ? (Math.random() < 0.5 ? "w" : "b") : bot.pick;
   myColor = mine; bot.color = other(mine);
   mode = "bot"; flipped = mine === "b";

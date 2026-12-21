@@ -1,3 +1,5 @@
+import { ts } from "./common.js";
+
 // Gemeinsamer Tisch ohne feste Plätze (Roulette, Crash).
 // Wer die Seite offen hat und ein Profil besitzt, ist "anwesend". Einer der Anwesenden
 // spielt automatisch den Croupier (Host) und führt die Runden; fällt er weg, übernimmt ein anderer.
@@ -36,14 +38,15 @@ export async function openRoom({ sb, game, me, hasProfile, onChange, hostStep, t
   }
   async function heartbeat() {
     if (!hasProfile()) return;
-    await sb.from("casino_present").upsert({ game, pid: me, last_seen: new Date().toISOString() }, { onConflict: "game,pid" });
+    // Ohne eigene Uhrzeit: die Datenbank setzt "zuletzt gesehen" selbst (falsch gehende PC-Uhren stören so nicht)
+    await sb.from("casino_present").upsert({ game, pid: me }, { onConflict: "game,pid" });
   }
-  const isHere = (pid) => present.some((p) => p.pid === pid && now() - Date.parse(p.last_seen) < 30000);
+  const isHere = (pid) => present.some((p) => p.pid === pid && now() - ts(p.last_seen) < 30000);
   const isHost = () => row?.host === me && hasProfile();
 
   async function checkHost() {
     if (!hasProfile() || !row) return;
-    const stale = row.updated_at && now() - Date.parse(row.updated_at) > 10000;
+    const stale = row.updated_at && now() - ts(row.updated_at) > 10000;
     if (!row.host || !isHere(row.host) || (stale && row.host !== me)) {
       const { data } = await sb.rpc("casino_takeover", { p_game: game, p_id: me });
       if (data) setRow(data);
@@ -127,6 +130,6 @@ export async function openRoom({ sb, game, me, hasProfile, onChange, hostStep, t
     join,
     get row() { return row; },
     now, isHost, act, heartbeat,
-    presentIds: () => present.filter((p) => now() - Date.parse(p.last_seen) < 30000).map((p) => p.pid)
+    presentIds: () => present.filter((p) => now() - ts(p.last_seen) < 30000).map((p) => p.pid)
   };
 }

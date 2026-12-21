@@ -58,3 +58,16 @@ export function showSection(id) {
 export function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
+
+// Zeitstempel aus der Datenbank sicher lesen (auch mit Mikrosekunden, z. B. "2026-12-21T13:57:01.123456+00:00")
+export function ts(s) {
+  if (s === null || s === undefined || s === "") return NaN;
+  if (typeof s === "number") return s;
+  const m = /^(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d:\d\d)(\.\d+)?(Z|[+-]\d\d(?::?\d\d)?)?$/.exec(String(s).trim());
+  if (!m) return Date.parse(s);
+  const frac = m[3] ? m[3].slice(0, 4).padEnd(4, "0") : "";
+  let tz = m[4] || "Z";
+  if (/^[+-]\d\d$/.test(tz)) tz += ":00";
+  else if (/^[+-]\d{4}$/.test(tz)) tz = tz.slice(0, 3) + ":" + tz.slice(3);
+  return Date.parse(`${m[1]}T${m[2]}${frac}${tz}`);
+}

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Schiffe versenken · 4221-Games</title>
+  <meta name="theme-color" content="#008a3e">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23008a3e'/><text x='50' y='66' font-size='46' font-family='sans-serif' font-weight='700' fill='%23ffffff' text-anchor='middle'>42</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/duel.css">
+  <script src="js/theme.js"></script>
+</head>
+<body>
+  <div class="wrap wide">
+    <header class="top slim">
+      <a class="brand" href="./">4221<span>—</span>Games</a>
+      <div class="top-right"><span class="crumb"><a href="./">Spiele</a> / Schiffe versenken</span><button class="theme-btn" data-theme-toggle type="button" aria-label="Farbmodus wechseln"></button></div>
+    </header>
+    <main class="duel-main">
+      <section id="menu">
+        <div class="duel-head">
+          <h1 class="title">Schiffe versenken</h1>
+          <p class="sub" style="margin:0">Flotte aufstellen, abwechselnd schießen – bei einem Treffer darfst du nochmal. Sieg 250 €, Niederlage 100 €.</p>
+        </div>
+        <div class="duel-menu">
+          <div class="panel">
+            <h2>Gegen Bot</h2>
+            <span class="label">Stärke</span>
+            <div class="seg" id="botLevel"></div>
+            <button class="btn primary" id="btnBot">Spielen</button>
+          </div>
+          <div class="panel">
+            <h2>Online zu zweit</h2>
+            <p>Erstell ein Spiel – es erscheint bei allen unter „Offene Spiele“.</p>
+            <button class="btn primary" id="btnCreate">Spiel erstellen</button>
+            <span class="label">Offene Spiele</span>
+            <div class="open-list" id="openList"><span class="lb-empty">Lädt …</span></div>
+            <div class="join-row"><input type="text" id="joinCode" class="code-input" maxlength="5" placeholder="CODE" autocomplete="off"><button class="btn" id="btnJoin">Beitreten</button></div>
+          </div>
+        </div>
+        <p class="note hidden" id="noOnline" style="max-width:900px;margin:16px auto 0">Online-Spiele brauchen die Online-Verbindung (Supabase). Gegen den Bot kannst du trotzdem spielen.</p>
+      </section>
+
+      <section id="play" class="hidden">
+        <div class="duel-game">
+          <div class="bs-area" id="area"></div>
+          <aside class="duel-side">
+            <div class="panel duel-status" id="status">—</div>
+            <div class="panel duel-share hidden" id="share">
+              <span class="label">Code für deinen Gegner</span>
+              <code id="codeOut">-----</code>
+              <div class="row"><button class="btn ghost" id="btnCopy">Link kopieren</button><button class="btn ghost" id="btnCancel">Abbrechen</button></div>
+            </div>
+            <div class="panel duel-players" id="players"></div>
+            <div class="duel-actions">
+              <button class="btn danger" id="btnResign">Aufgeben</button>
+              <button class="btn primary hidden" id="btnAgain">Neues Spiel</button>
+              <button class="btn ghost" id="btnMenu">Menü</button>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="js/bs.js"></script>
+</body>
+</html>

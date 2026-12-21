@@ -112,7 +112,7 @@
       const sb = createClient(url, key);
 
       // 3 · Projekt erreichbar + Tabellen
-      for (const t of ["chess_games", "chess_chat", "imposter_rooms", "imposter_players", "profiles", "bj_seats", "bj_state", "bj_actions", "pk_seats", "pk_state", "pk_actions", "casino_state", "casino_present", "casino_actions"]) {
+      for (const t of ["chess_games", "chess_chat", "imposter_rooms", "imposter_players", "profiles", "bj_seats", "bj_state", "bj_actions", "pk_seats", "pk_state", "pk_actions", "casino_state", "casino_present", "casino_actions", "duel_games", "game_rewards"]) {
         const c = add("Tabelle " + t + " lesen");
         const { error } = await sb.from(t).select("*", { count: "exact", head: true });
         if (!error) { c.ok("Zugriff klappt"); continue; }
@@ -142,6 +142,13 @@
       const fn = await sb.rpc("bj_now");
       if (fn.error || typeof fn.data !== "number") { c3b.bad("Funktionen fehlen: " + (fn.error?.message || "keine Antwort"), RUN_SQL); return finish(); }
       c3b.ok("Funktionen vorhanden");
+
+      // 3d · Plinko und Spiel-Belohnungen (Update Dezember)
+      const c3c = add("Plinko & Belohnungen (Vier gewinnt, Schiffe, Schach, Imposter)");
+      const pl = await sb.rpc("plinko_drop", { p_id: "verbindungstest", p_bet: 1, p_count: 1 });
+      const gr = await sb.rpc("game_reward", { p_id: "verbindungstest", p_game: "x", p_ref: "x", p_result: "x" });
+      if (pl.error || gr.error) { c3c.bad("Funktionen fehlen: " + (pl.error || gr.error).message, RUN_SQL); return finish(); }
+      c3c.ok("Funktionen vorhanden");
 
       // 4 · Schreiben
       const c4 = add("Testraum anlegen und wieder löschen");

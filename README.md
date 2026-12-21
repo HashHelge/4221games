@@ -11,9 +11,12 @@ Kleine Spieleseite für die Abteilung. Reines HTML/CSS/JS ohne Build-Schritt, l�
   - Chat mit Emotes (online)
   - **Kollegen-Bots** ohne Zeitlimit, z. B. der „Denkorsch Bot“ nach Dennis' Lichess-Partien
   - LVM-Logo auf dem grünen Eckfeld (Datei `img/lvm-logo.png`)
-- **Casino** (`casino.html`): Blackjack, Poker, Roulette und Crash mit einem gemeinsamen Konto und einer Bestenliste.
+- **Vier gewinnt**: gegen den Bot (Leicht / Mittel / Schwer) oder online zu zweit. Offene Spiele erscheinen in einer Liste, beitreten auch per Code oder Link. Revanche mit getauschten Farben.
+- **Schiffe versenken**: 10×10, klassische Flotte (5, 4, 3, 3, 2), Schiffe dürfen sich nicht berühren, bei Treffer darf man nochmal. Gegen den Bot oder online zu zweit wie bei Vier gewinnt.
+- **Casino** (`casino.html`): Blackjack, Poker, Roulette, Crash und Plinko mit einem gemeinsamen Konto und einer Bestenliste.
 - **Roulette**: europäisch (eine Null), ein Tisch für alle ohne Plätze. Zahlen (35:1), Rot/Schwarz, Gerade/Ungerade, 1–18/19–36 (1:1), Dutzende und Kolonnen (2:1). Countdown startet mit dem ersten Einsatz.
 - **Crash**: Ein grünes Pferd galoppiert, der Multiplikator steigt, bis es stürzt. Auszahlen per Knopf oder automatisch bei einem gewählten Multiplikator. Der Sturzpunkt bleibt bis zum Sturz geheim; beim Auszahlen zählt die Serverzeit des Klicks.
+- **Plinko**: 16 Reihen, Multiplikatoren von 0,5× bis 16×. Einsatz pro Kugel wählen (10 bis 1.000 €) und 1, 2, 3, 5 oder 10 Kugeln auf einmal fallen lassen. Der Weg jeder Kugel wird in der Datenbank ausgelost (Auszahlungsquote ca. 99 %). Leertaste wirft auch.
 - **Blackjack**: ein Tisch für alle mit 5 Plätzen – hinsetzen und mitspielen, ohne Code.
   - 1.000 € Startguthaben, alle 12 Stunden (0 und 12 Uhr) 1.000 € abholbar (nicht ansammelbar)
   - Einsätze 10 / 50 / 100 / 200 / 500, Regeln: 6 Decks, Dealer steht auf 17, Blackjack zahlt 3:2, Verdoppeln und Teilen
@@ -26,6 +29,8 @@ Kleine Spieleseite für die Abteilung. Reines HTML/CSS/JS ohne Build-Schritt, l�
 - **Imposter**:
   - *Online*: Jede:r spielt am eigenen Handy. Raum erstellen, Code teilen, Rolle erscheint auf dem eigenen Gerät, Abstimmung im Spiel.
   - *Ein Handy*: Pass-and-Play, das Gerät geht reihum.
+
+**Geld für andere Spiele:** Bei Imposter (online), Schach (online und gegen Bots), Vier gewinnt und Schiffe versenken (online und gegen den Bot) gibt es 250 € für einen Sieg, 100 € fürs Verlieren und 175 € bei Remis. Damit niemand Geld „farmt“: pro Spiel höchstens 10 bezahlte Partien am Tag (Imposter 20), Mindestlänge (Schach 10 Halbzüge, Vier gewinnt 6 eigene Steine, Schiffe 10 eigene Schüsse). Lokales Schach und Imposter an einem Handy bringen kein Geld.
 
 Die Online-Funktionen laufen über Supabase (kostenlos). Hell- und Dunkelmodus lassen sich oben rechts auf jeder Seite umschalten.
 
@@ -94,6 +99,12 @@ js/casino.js             Trinkgeld für den Croupier
 casino.html              Casino-Übersicht (js/casino-hub.js, css/casino.css)
 roulette.html            Roulette (js/roulette.js, css/roulette.css)
 crash.html               Crash (js/crash.js, css/crash.css, js/horse.js = das Pferd)
+plinko.html              Plinko (js/plinko.js, css/plinko.css)
+viergewinnt.html         Vier gewinnt (js/c4.js, js/c4logic.js = Regeln + Bot)
+schiffe.html             Schiffe versenken (js/bs.js, js/bslogic.js = Regeln + Bot)
+js/duel.js               Online-Partien zu zweit (offene Spiele, Code, Revanche)
+css/duel.css             Design von Vier gewinnt und Schiffe versenken
+js/rewards.js            Geld für gewonnene / gespielte Partien
 js/room.js               Gemeinsamer Tisch ohne Plätze (Roulette, Crash)
 js/wallet.js             Konto-Karte, Bonus, Namensabfrage
 admin.html, js/admin.js  Admin-Tool (nicht verlinkt)
@@ -129,6 +140,7 @@ Ein Bot spielt in bekannten Stellungen die Züge der Person aus ihren Lichess-Pa
 - Das Profil hängt am Browser. Wer auf einem anderen Gerät weiterspielen will: Startseite → Profil bearbeiten → „Auf anderem Gerät weiterspielen“ → Link dort öffnen.
 - Bonus und Mülleimer prüft die Datenbank mit der Serverzeit (deutsche Zeit), Auszahlungen werden pro Runde nur einmal gebucht.
 - Wer technisch versiert ist, könnte im Browser die nächste Karte sehen oder am Kontostand drehen. Für ein Büro-Spiel mit Spielgeld ist das in Ordnung.
+- Bei Schiffe versenken liegen die Schiffe beider Seiten in der Datenbank. Wer die Entwicklertools bedienen kann, könnte schummeln – gleiches Prinzip wie oben.
 - Kontostände zurücksetzen (in Supabase, SQL Editor): `update public.profiles set balance = 1000;`
 
 ## Admin-Tool
