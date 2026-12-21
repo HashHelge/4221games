@@ -201,6 +201,18 @@ function placeAt(i) {
   render();
 }
 
+function paintPreview() {
+  const grid = $("#myGrid"); if (!grid) return;
+  const prev = hover !== null && !draft[sel] ? shipCells(hover, FLEET[sel].len, horiz) : null;
+  const ok = prev && canPlace(draft, prev, sel);
+  const set = new Set(prev || []);
+  grid.querySelectorAll("[data-i]").forEach((b) => {
+    const on = set.has(+b.dataset.i);
+    b.classList.toggle("prev", on);
+    b.classList.toggle("bad", on && !ok);
+  });
+}
+
 /* ═════════════ Darstellung ═════════════ */
 function gridHtml(id, cellFn, small) {
   let h = `<div class="bs-grid${small ? " small" : ""}" id="${id}"><span></span>`;
@@ -225,10 +237,7 @@ function render() {
 
   if (G.phase === "setup" && !G.ready[me] && (mode === "bot" || mySide(row))) {
     // Aufstellen
-    const prev = hover !== null && !draft[sel] ? shipCells(hover, FLEET[sel].len, horiz) : null;
-    const prevOk = prev && canPlace(draft, prev, sel);
-    const prevSet = new Set(prev || []);
-    area.innerHTML = `
+    const html = `
       <div class="bs-setup panel">
         <span class="label">Deine Flotte aufstellen</span>
         <div class="bs-ships">${FLEET.map((f, k) => `<button class="${k === sel ? "on" : ""} ${draft[k] ? "done" : ""}" data-ship="${k}"><span class="pips">${"<i></i>".repeat(f.len)}</span>${f.name}${draft[k] ? " ✓" : ""}</button>`).join("")}</div>
@@ -243,21 +252,29 @@ function render() {
       <div class="bs-board-wrap setup"><h3>Dein Meer</h3>
         ${gridHtml("myGrid", (i) => {
           const isShip = draft.some((s) => s && s.cells.includes(i));
-          return { cls: (isShip ? "ship " : "") + (prevSet.has(i) ? "prev" + (prevOk ? "" : " bad") : "") + " aim", click: true };
+          return { cls: (isShip ? "ship " : "") + " aim", click: true };
         })}
       </div>`;
+    if (area.dataset.setup === html && $("#myGrid")) paintPreview();
+    else {
+    area.innerHTML = html; area.dataset.setup = html;
     area.querySelectorAll("[data-ship]").forEach((b) => (b.onclick = () => { sel = +b.dataset.ship; if (draft[sel]) { draft[sel] = null; } render(); }));
     $("#bsRotate").onclick = () => { horiz = !horiz; render(); };
     $("#bsRandom").onclick = () => { draft = randomFleet(); render(); };
     $("#bsClear").onclick = () => { resetDraft(); render(); };
     $("#bsReady").onclick = ready;
     const grid = $("#myGrid");
-    grid.querySelectorAll("[data-i]").forEach((b) => {
-      b.onclick = () => placeAt(+b.dataset.i);
-      b.onmouseenter = () => { hover = +b.dataset.i; render(); };
-    });
-    grid.onmouseleave = () => { hover = null; render(); };
+    // Klick und Vorschau per Delegation; das Raster wird beim Drüberfahren NICHT neu gebaut
+    // (sonst verliert Edge/Chrome den Klick zwischen Drücken und Loslassen).
+    let downAt = null;
+    grid.onpointerdown = (e) => { const b = e.target.closest("[data-i]"); downAt = b ? +b.dataset.i : null; };
+    grid.onclick = (e) => { const b = e.target.closest("[data-i]"); const i = b ? +b.dataset.i : downAt; downAt = null; if (i !== null) placeAt(i); };
+    grid.onpointerover = (e) => { const b = e.target.closest("[data-i]"); if (b && +b.dataset.i !== hover) { hover = +b.dataset.i; paintPreview(); } };
+    grid.onpointerleave = () => { hover = null; paintPreview(); };
+    paintPreview();
+    }
   } else if (mySide(row) || mode === "bot") {
+    area.dataset.setup = "";
     const enemyShips = G.ships[opp()] || [];
     const myShips = G.ships[me] || [];
     const water = waterAroundSunk(enemyShips, G.shots[me]);
@@ -292,6 +309,7 @@ function render() {
     if (fresh) animatedShot = fresh.n;
     $("#enemyGrid").querySelectorAll(".aim").forEach((b) => (b.onclick = () => shoot(+b.dataset.i)));
   } else {
+    area.dataset.setup = "";
     area.innerHTML = `<div class="panel"><p style="margin:0">Du schaust bei diesem Spiel zu.</p></div>`;
   }
 
