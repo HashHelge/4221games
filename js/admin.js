@@ -56,7 +56,7 @@ function render() {
         <button class="btn ${confirmDel === p.id ? "primary" : "danger"}" data-do="delete">${confirmDel === p.id ? "Wirklich löschen?" : "Löschen"}</button>
       </div>
       ${ed === "msg" ? `<form class="adm-edit" data-form="msg">
-        <textarea maxlength="500" rows="2" placeholder="Nachricht an ${escapeHtml(p.name)} …" required style="flex:1 1 220px;resize:vertical;font:inherit"></textarea>
+        <textarea maxlength="2000" rows="4" placeholder="Nachricht an ${escapeHtml(p.name)} …" required style="flex:1 1 220px;resize:vertical;font:inherit"></textarea>
         <button class="btn primary" type="submit">Senden</button>
         <button class="btn ghost" type="button" data-do="cancel">Abbrechen</button>
       </form>` : ed ? `<form class="adm-edit" data-form="${ed}">

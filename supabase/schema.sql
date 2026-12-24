@@ -895,7 +895,7 @@ language plpgsql security definer set search_path = public as $$
 begin
   if not public.admin_ok(p_pin) then raise exception 'Falsche PIN'; end if;
   if coalesce(trim(p_body), '') = '' then return; end if;
-  insert into public.player_messages (pid, body) values (p_id, left(p_body, 500));
+  insert into public.player_messages (pid, body) values (p_id, left(p_body, 2000));
 end $$;
 grant execute on function public.admin_message(text, text, text) to anon, authenticated;
 
