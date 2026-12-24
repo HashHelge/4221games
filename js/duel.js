@@ -93,3 +93,18 @@ export function watchDuel(id, onRow) {
 }
 
 export const mySide = (row) => (row?.p1 === ME ? 1 : row?.p2 === ME ? 2 : 0);
+
+// Direkt-Beitritt wie im Casino: vorhandenes wartendes Spiel übernehmen, sonst selbst eins eröffnen.
+// Gibt { row, role } zurück (role 1 = wartet auf Gegner, role 2 = direkt losgespielt).
+export async function quickMatch(game, makeState, opts = {}) {
+  const name = opts.name || (await myName());
+  if (!name) return null;
+  const open = await listOpen(game);
+  for (const r of open) {
+    if (r.p1 === ME) continue;
+    const joined = await joinDuel(r.id);
+    if (joined && joined.p2 === ME) return { row: joined, role: 2 };
+  }
+  const row = await createDuel(game, makeState(), { name });
+  return row ? { row, role: 1 } : null;
+}

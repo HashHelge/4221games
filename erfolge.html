@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Erfolge · 4221-Games</title>
+  <meta name="theme-color" content="#008a3e">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23008a3e'/><text x='50' y='66' font-size='46' font-family='sans-serif' font-weight='700' fill='%23ffffff' text-anchor='middle'>42</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/shop.css">
+  <script src="js/theme.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="./">4221<span>—</span>Games</a>
+      <div class="top-right"><span class="crumb"><a href="./">Spiele</a> / Erfolge</span><button class="theme-btn" data-theme-toggle type="button" aria-label="Farbmodus wechseln"></button></div>
+    </header>
+    <main>
+      <div class="shop-head">
+        <div>
+          <h1 class="title">Erfolge</h1>
+          <p class="sub" style="margin:4px 0 0">Spiel dich durch die Ränge. Einen freigeschalteten Titel kannst du hinter deinen Namen legen.</p>
+        </div>
+        <div class="shop-wallet" id="titleBox"><span class="label">Angelegter Titel</span><b id="curTitle">–</b></div>
+      </div>
+      <p class="note hidden" id="noOnline">Erfolge brauchen die Online-Verbindung (Supabase).</p>
+      <div id="list"></div>
+    </main>
+    <footer class="foot">4221-Games · Erfolge</footer>
+  </div>
+  <script type="module" src="js/erfolge.js"></script>
+</body>
+</html>

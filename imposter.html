@@ -172,20 +172,16 @@
           <label class="label" for="oName">Dein Name</label>
           <input type="text" id="oName" maxlength="20" placeholder="z. B. Anna" autocomplete="nickname">
         </div>
-        <button class="btn primary block" id="oCreate" style="padding:18px">Neuen Raum erstellen</button>
-        <div class="divider">oder beitreten</div>
-        <div class="panel stack">
-          <label class="label" for="oCode">Raum-Code</label>
-          <input type="text" id="oCode" class="code-input" maxlength="5" placeholder="CODE" autocomplete="off">
-          <button class="btn" id="oJoin">Beitreten</button>
-        </div>
+        <button class="btn primary block" id="oCreate" style="padding:18px">Mitspielen</button>
+        <p class="sub" style="margin:0;text-align:center">Alle landen in derselben Runde – wie am Casinotisch. Der oder die Erste startet, sobald mindestens 3 dabei sind.</p>
       </section>
 
       <!-- ONLINE: Lobby -->
       <section id="onLobby" data-view class="hidden stack" style="gap:20px">
         <div class="panel stack" style="text-align:center">
-          <span class="label">Code zum Beitreten</span>
-          <div class="big-code" id="lCode">-----</div>
+          <span class="label">Gemeinsame Runde</span>
+          <p style="margin:0;font-size:15px">Alle, die Imposter öffnen, landen hier. Sobald mindestens 3 dabei sind, kann die erste Person starten.</p>
+          <div class="big-code hidden" id="lCode">-----</div>
           <button class="btn ghost" id="lCopy">Einladungslink kopieren</button>
         </div>
 

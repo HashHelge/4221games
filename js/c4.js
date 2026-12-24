@@ -1,7 +1,7 @@
 // Vier gewinnt: gegen Bot oder online zu zweit
 import { supabaseConfigured, toast, escapeHtml } from "./common.js";
 import { COLS, ROWS, emptyBoard, dropRow, findWin, findWinAt, isFull, botMove } from "./c4logic.js";
-import { ME, createDuel, joinDuel, listOpen, saveDuel, deleteDuel, watchDuel, mySide, myName } from "./duel.js";
+import { ME, createDuel, joinDuel, quickMatch, saveDuel, deleteDuel, watchDuel, mySide, myName } from "./duel.js";
 import { payout } from "./rewards.js";
 
 const $ = (s) => document.querySelector(s);
@@ -32,18 +32,9 @@ function show(id) {
   window.scrollTo({ top: 0 });
 }
 
-async function refreshOpen() {
-  if (!online || mode) return;
-  const list = await listOpen("c4");
-  const mine = list.filter((r) => r.p1 !== ME);
-  $("#openList").innerHTML = mine.length
-    ? mine.map((r) => `<div class="open-row"><span class="lb-name">${escapeHtml(r.p1_name || "?")}</span><small>wartet</small><button class="btn primary" data-join="${r.id}">Mitspielen</button></div>`).join("")
-    : `<span class="lb-empty">Gerade wartet niemand. Erstell selbst ein Spiel!</span>`;
-  $("#openList").querySelectorAll("[data-join]").forEach((b) => (b.onclick = () => openOnline(b.dataset.join)));
-}
-
 /* ═════════════ Bot ═════════════ */
 function startBot() {
+  if (mode === "online" && row && !row.p2 && row.p1 === ME) deleteDuel(row.id);
   stopOnline();
   mode = "bot";
   const humanFirst = startPick === "me" || (startPick === "rand" && Math.random() < 0.5);
@@ -69,13 +60,18 @@ function botTurn() {
 /* ═════════════ Online ═════════════ */
 function stopOnline() { if (unwatch) unwatch(); unwatch = null; row = null; }
 
-async function createOnline() {
-  const r = await createDuel("c4", { board: emptyBoard().join(""), turn: 1, moves: [] });
-  if (r) openOnline(r.id);
+// Direkt-Beitritt: wartendes Spiel übernehmen oder selbst eins eröffnen
+async function quickEnter() {
+  if (!online) return;
+  stopOnline(); mode = null;
+  $("#status") && ($("#status").textContent = "Suche Mitspieler …");
+  const m = await quickMatch("c4", () => ({ board: emptyBoard().join(""), turn: 1, moves: [] }));
+  if (!m) return;
+  openOnline(m.row.id, m.row);
 }
 
-async function openOnline(id) {
-  const r = await joinDuel(id);
+async function openOnline(id, known) {
+  const r = known || await joinDuel(id);
   if (!r) return toast("Spiel " + id + " gibt es nicht");
   stopOnline();
   mode = "online"; row = null; lastDrop = null;
@@ -156,7 +152,7 @@ function leave() {
   if (mode === "online" && row && !row.p2 && row.p1 === ME) deleteDuel(row.id);
   stopOnline(); mode = null; botRef = null;
   try { history.replaceState(null, "", location.pathname); } catch { /* egal */ }
-  show("menu"); refreshOpen();
+  show("menu");
 }
 
 /* ═════════════ Belohnung ═════════════ */
@@ -199,14 +195,13 @@ function render() {
   if (result) {
     main = result.winner === 0 ? "Unentschieden" : result.winner === me ? "Du hast gewonnen! 🎉" : me ? "Du hast verloren" : (result.winner === 1 ? name1 : name2) + " gewinnt";
     small = result.reason + (moves.length < MIN_MOVES && me ? " · zu kurz für eine Belohnung" : "");
-  } else if (mode === "online" && !row?.p2) { main = "Warte auf Gegner …"; small = "Das Spiel steht unter „Offene Spiele“"; }
+  } else if (mode === "online" && !row?.p2) { main = "Warte auf Mitspieler …"; small = "Sobald jemand Vier gewinnt öffnet, geht es los"; }
   else if (mode === "online" && !me) { main = (turn === 1 ? name1 : name2) + " ist dran"; small = "Du schaust zu"; }
   else if (turn === me) { main = "Du bist dran"; small = "Klick auf eine Spalte"; }
   else { main = mode === "bot" ? "Bot überlegt …" : "Gegner ist dran"; }
   $("#status").innerHTML = `${escapeHtml(main)}<small>${escapeHtml(small)}</small>`;
 
   $("#share").classList.toggle("hidden", !(mode === "online" && row && !row.p2));
-  if (row) $("#codeOut").textContent = row.id;
   $("#btnResign").classList.toggle("hidden", Boolean(result) || (mode === "online" && (!me || !row?.p2)));
   $("#btnAgain").classList.toggle("hidden", !result || (mode === "online" && !me));
   $("#btnAgain").textContent = mode === "bot" ? "Neues Spiel" : row?.state?.rematch ? "Revanche annehmen" : "Revanche";
@@ -215,8 +210,8 @@ function render() {
 
 /* ═════════════ Start ═════════════ */
 $("#btnBot").onclick = startBot;
-$("#btnCreate").onclick = createOnline;
-$("#btnJoin").onclick = () => { const c = $("#joinCode").value.trim().toUpperCase(); if (c.length >= 4) openOnline(c); };
+$("#btnOnline").onclick = quickEnter;
+$("#btnBotQuick").onclick = () => startBot();
 $("#btnResign").onclick = resign;
 $("#btnAgain").onclick = again;
 $("#btnMenu").onclick = leave;
@@ -228,11 +223,9 @@ $("#btnCopy").onclick = async () => {
 
 if (!online) {
   $("#noOnline").classList.remove("hidden");
-  $("#btnCreate").disabled = true; $("#btnJoin").disabled = true;
-  $("#openList").innerHTML = `<span class="lb-empty">Nur mit Online-Verbindung.</span>`;
+  $("#btnOnline").disabled = true;
 } else {
-  refreshOpen();
-  setInterval(refreshOpen, 5000);
   const code = new URLSearchParams(location.search).get("game");
   if (code) myName().then((n) => n && openOnline(code.toUpperCase()));
+  else quickEnter();   // Direkt in eine Lobby, wie im Casino
 }

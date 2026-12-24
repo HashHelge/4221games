@@ -3,7 +3,7 @@
 
 const KEY = "4221-localdb";
 const PK = { profiles: ["id"], site_config: ["id"], bj_seats: ["seat"], bj_state: ["id"], bj_actions: ["id"], bj_payouts: ["round", "pid"], pk_seats: ["seat"], pk_state: ["id"], pk_actions: ["id"],
-  casino_state: ["id"], casino_present: ["game", "pid"], casino_actions: ["id"], duel_games: ["id"], game_rewards: ["ref", "pid"] };
+  casino_state: ["id"], casino_present: ["game", "pid"], casino_actions: ["id"], duel_games: ["id"], game_rewards: ["ref", "pid"], inventory: ["pid","kind","item"], shop_items: ["kind","item"], player_stats: ["pid"] };
 const SEATS_T = ["bj_seats", "pk_seats"];
 const iso = () => new Date().toISOString();
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
@@ -16,7 +16,14 @@ const period = () => { const b = berlin(); return `${b.date}-${b.hour >= 12 ? 2 
 
 let db = { profiles: [], bj_seats: [], bj_state: [{ id: "main", host: null, version: 0, state: {}, updated_at: iso() }], bj_actions: [], bj_payouts: [],
   pk_seats: [], pk_state: [{ id: "main", host: null, version: 0, state: {}, updated_at: iso() }], pk_actions: [],
-  casino_state: ["roulette", "crash"].map((id) => ({ id, host: null, version: 0, state: {}, updated_at: iso() })), casino_present: [], casino_actions: [], duel_games: [], game_rewards: [] };
+  casino_state: ["roulette", "crash"].map((id) => ({ id, host: null, version: 0, state: {}, updated_at: iso() })), casino_present: [], casino_actions: [], duel_games: [], game_rewards: [], inventory: [], site_config: [], player_stats: [],
+  shop_items: [
+    ["flair","krone",5000,"👑"],["flair","diamant",4000,"💎"],["flair","pokal",3000,"🏆"],["flair","drache",4500,"🐉"],["flair","einhorn",3500,"🦄"],["flair","dreizack",2500,"🔱"],["flair","lilie",2500,"⚜️"],["flair","geldsack",2000,"💰"],["flair","flamme",1500,"🔥"],["flair","eis",1200,"🧊"],["flair","stern",1000,"⭐"],["flair","zylinder",1800,"🎩"],
+    ["frame","bronze",5000,null],["frame","silver",10000,null],["frame","gold",20000,null],["frame","platin",50000,null],
+    ["cardback","green",2500,null],["cardback","navy",2500,null],["cardback","red",2500,null],["cardback","carbon",2500,null],["cardback","lvm",10000,null],
+    ["board","green",2500,null],["board","wood",2500,null],["board","blue",2500,null],["board","gray",2500,null],["board","lvm",10000,null],
+    ["ticker","day",25000,null]
+  ].map(([kind,item,price,glyph]) => ({ kind, item, price, glyph })) };
 try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved?.profiles) db.profiles = saved.profiles; } catch { /* egal */ }
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ profiles: db.profiles })); } catch { /* egal */ } };
 
@@ -30,7 +37,7 @@ function emit(table, type, row) {
 }
 
 function defaults(t) {
-  if (t === "profiles") return { flair: null, avatar: null, balance: 1000, last_claim: period(), trash_day: null, trash_count: 0, created_at: iso(), updated_at: iso() };
+  if (t === "profiles") return { flair: null, avatar: null, balance: 1000, last_claim: period(), trash_day: null, trash_count: 0, frame: "", card_back: "", chess_board: "", banner_until: null, title: "", created_at: iso(), updated_at: iso() };
   if (SEATS_T.includes(t)) return { sat_at: iso(), last_seen: iso() };
   if (t === "bj_actions" || t === "pk_actions" || t === "casino_actions") return { id: uid(), created_at: iso(), data: null };
   if (t === "casino_present") return { last_seen: iso() };
@@ -88,6 +95,9 @@ class Q {
 function rpc(name, a = {}) {
   const st = db.bj_state[0];
   const prof = (id) => db.profiles.find((p) => p.id === id);
+  const statRow = (pid) => { let r = db.player_stats.find((x) => x.pid === pid); if (!r) { r = { pid, data: {} }; db.player_stats.push(r); } return r; };
+  const bump = (pid, k, inc) => { const r = statRow(pid); r.data[k] = (r.data[k] || 0) + inc; };
+  const smax = (pid, k, v) => { const r = statRow(pid); r.data[k] = Math.max(r.data[k] || 0, v); };
   const touchProfile = (p) => { p.updated_at = iso(); emit("profiles", "UPDATE", p); persist(); };
   let data = null;
   if (name === "bj_now") data = Date.now();
@@ -122,6 +132,9 @@ function rpc(name, a = {}) {
         balls.push({ path, bucket: k, mult: M[k], payout: pay });
       }
       p.balance = p.balance - a.p_bet * a.p_count + total; touchProfile(p);
+      bump(a.p_id, "plinko_balls", a.p_count);
+      smax(a.p_id, "plinko_bestmult", Math.max(...balls.map((b) => b.mult)));
+      if (total > a.p_bet * a.p_count) bump(a.p_id, "plinko_won", total - a.p_bet * a.p_count);
       data = { ok: true, balance: p.balance, balls };
     }
   } else if (name === "game_reward") {
@@ -147,11 +160,47 @@ function rpc(name, a = {}) {
         if (!p) { p = { id: x.pid, name: String(x.name || "").trim().slice(0, 24) || "Spieler", ...defaults("profiles") }; db.profiles.push(p); emit("profiles", "INSERT", p); persist(); created = true; }
         const used = db.game_rewards.filter((r) => r.pid === x.pid && r.game === a.p_game && r.day === today).length;
         if (used >= lim) { why = "limit"; amt = 0; }
-        else { db.game_rewards.push({ ref: a.p_ref, pid: x.pid, game: a.p_game, amount: amt, day: today }); p.balance += amt; touchProfile(p); }
+        else { db.game_rewards.push({ ref: a.p_ref, pid: x.pid, game: a.p_game, amount: amt, day: today }); p.balance += amt; touchProfile(p); bump(x.pid, a.p_game + "_games", 1); if (x.result === "win") bump(x.pid, a.p_game + "_wins", 1); }
       }
       players.push({ pid: x.pid, name: x.name, result: x.result, amount: amt, why, new: created });
     }
     data = { ok: true, limit: lim, players };
+  } else if (name === "shop_buy") {
+    const it = db.shop_items.find((x) => x.kind === a.p_kind && x.item === a.p_item);
+    const frank = (f) => ({ bronze: 1, silver: 2, gold: 3, platin: 4 }[f] || 0);
+    if (!it) data = { ok: false, why: "unbekannt" };
+    else {
+      const p = prof(a.p_id);
+      const ownsIt = db.inventory.some((x) => x.pid === a.p_id && x.kind === a.p_kind && x.item === a.p_item);
+      if (a.p_kind !== "ticker" && ownsIt) data = { ok: false, why: "besitz" };
+      else if (a.p_kind === "frame" && frank(a.p_item) > 1 && !db.inventory.some((x) => x.pid === a.p_id && x.kind === "frame" && frank(x.item) === frank(a.p_item) - 1)) data = { ok: false, why: "reihenfolge" };
+      else if (!p) data = { ok: false, why: "profil" };
+      else if (p.balance < it.price) data = { ok: false, why: "geld", fehlt: it.price - p.balance };
+      else {
+        p.balance -= it.price;
+        if (a.p_kind === "ticker") { const base = p.banner_until && new Date(p.banner_until) > new Date() ? new Date(p.banner_until) : new Date(); p.banner_until = new Date(base.getTime() + 864e5).toISOString(); }
+        else { db.inventory.push({ pid: a.p_id, kind: a.p_kind, item: a.p_item, created_at: iso() }); }
+        touchProfile(p);
+        data = { ok: true, balance: p.balance };
+      }
+    }
+  } else if (name === "shop_equip") {
+    const owns = a.p_item === "" || db.inventory.some((x) => x.pid === a.p_id && x.kind === a.p_kind && x.item === a.p_item);
+    const p = prof(a.p_id);
+    if (!owns) data = { ok: false, why: "besitz" };
+    else if (!p) data = { ok: false, why: "profil" };
+    else {
+      if (a.p_kind === "flair") p.flair = a.p_item === "" ? null : (db.shop_items.find((x) => x.kind === "flair" && x.item === a.p_item)?.glyph || null);
+      else if (a.p_kind === "frame") p.frame = a.p_item;
+      else if (a.p_kind === "cardback") p.card_back = a.p_item;
+      else if (a.p_kind === "board") p.chess_board = a.p_item;
+      touchProfile(p);
+      data = { ok: true };
+    }
+  } else if (name === "banner_user_set") {
+    const p = prof(a.p_id);
+    if (!p || !p.banner_until || new Date(p.banner_until) < new Date()) data = { ok: false, why: "kein_pass" };
+    else { const cfg = db.site_config[0] || (db.site_config.push({ id: 1, banner: "", snow: true }), db.site_config[0]); cfg.banner = (a.p_text || "").slice(0, 400); data = { ok: true }; }
   } else if (name === "casino_tip") {
     const p = prof(a.p_id);
     if (p && p.balance >= 50) { p.balance -= 50; touchProfile(p); data = { ok: true, balance: p.balance }; } else data = { ok: false };
@@ -173,12 +222,19 @@ function rpc(name, a = {}) {
     else if (p.trash_day === today && p.trash_count >= 2) data = { ok: false, why: "limit" };
     else { p.trash_count = p.trash_day === today ? p.trash_count + 1 : 1; p.trash_day = today; p.balance += 10; touchProfile(p); data = { ok: true, balance: p.balance }; }
   } else if (name === "bj_settle") {
+    const g = a.p_round < 1e13 ? "blackjack" : (a.p_round % 10 === 1 || a.p_round % 10 === 2) ? "poker" : a.p_round % 10 === 3 ? "roulette" : a.p_round % 10 === 4 ? "crash" : null;
     for (const [pid, d] of Object.entries(a.p_deltas || {})) {
       if (db.bj_payouts.some((x) => x.round === a.p_round && x.pid === pid)) continue;
       db.bj_payouts.push({ round: a.p_round, pid, delta: d });
       const p = prof(pid);
       if (p) { p.balance = Math.max(0, p.balance + d); touchProfile(p); }
+      if (g) { bump(pid, g + "_rounds", 1); if (d > 0) { bump(pid, g + "_won", d); bump(pid, g + "_winrounds", 1); smax(pid, g + "_bestwin", d); } }
     }
+  } else if (name === "title_set") {
+    const p = prof(a.p_id); if (p) { p.title = (a.p_title || "").slice(0, 40); touchProfile(p); }
+    data = { ok: true };
+  } else if (name === "stat_poker_hand") {
+    smax(a.p_id, "poker_besthand", Math.max(0, Math.min(9, a.p_rank | 0)));
   }
   return Promise.resolve({ data, error: null });
 }

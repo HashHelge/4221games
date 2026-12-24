@@ -145,8 +145,7 @@ $("#myName").value = store.get(NAME_KEY) || "";
 
 if (!supabaseConfigured()) {
   $("#noOnline").classList.remove("hidden");
-  $("#btnCreate").disabled = true;
-  $("#btnJoin").disabled = true;
+  $("#btnOnline").disabled = true;
 }
 
 function readName() {
@@ -157,14 +156,29 @@ function readName() {
 }
 
 $("#btnLocal").onclick = startLocal;
-$("#btnCreate").onclick = () => { const n = readName(); if (n) createOnline(n); };
-$("#btnJoin").onclick = () => {
-  const code = $("#joinCode").value.trim().toUpperCase();
-  if (code.length < 4) return toast("Bitte Code eingeben");
-  const n = readName();
-  if (n) openOnline(code, n);
-};
-$("#joinCode").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#btnJoin").click(); });
+$("#btnOnline").onclick = () => { const n = readName(); if (n) quickOnline(n, chosenTc); };
+
+// Direkt-Beitritt: offenes Spiel mit gleicher Bedenkzeit übernehmen, sonst selbst eröffnen und warten
+async function quickOnline(name, t) {
+  const sb = await client();
+  if (!sb) return;
+  let q = sb.from("chess_games").select("*").is("result", null)
+    .or("white.is.null,black.is.null")
+    .gt("created_at", new Date(Date.now() - 2 * 3600 * 1000).toISOString())
+    .order("created_at", { ascending: true }).limit(10);
+  q = t ? q.eq("tc_base", t.base).eq("tc_inc", t.inc) : q.is("tc_base", null);
+  const { data: list } = await q;
+  for (const r of (list || [])) {
+    if (r.white === ME || r.black === ME) continue;
+    const seat = !r.white ? "white" : !r.black ? "black" : null;
+    if (!seat) continue;
+    const { data } = await sb.from("chess_games")
+      .update({ [seat]: ME, [seat + "_name"]: name, updated_at: new Date().toISOString() })
+      .eq("id", r.id).is(seat, null).select().maybeSingle();
+    if (data) return openOnline(r.id, name);   // Platz ergattert
+  }
+  return createOnline(name, null, t);          // nichts frei -> warten
+}
 
 function show(id) {
   $("#menu").classList.toggle("hidden", id !== "menu");
@@ -383,6 +397,12 @@ async function rematch() {
 }
 
 function leave() {
+  // Wartendes eigenes Spiel (noch kein Gegner) aufräumen, damit niemand in ein leeres Spiel kommt
+  if (mode === "online" && online.id && online.sb) {
+    online.sb.from("chess_games").delete()
+      .eq("id", online.id).is("result", null).or("white.is.null,black.is.null")
+      .then(() => {}, () => {});
+  }
   stopOnline();
   bot.gid++; bot.thinking = false;
   mode = null; premove = null;
@@ -1149,5 +1169,14 @@ const urlCode = new URLSearchParams(location.search).get("game");
 if (urlCode && supabaseConfigured()) {
   const name = store.get(NAME_KEY);
   if (name) openOnline(urlCode.toUpperCase(), name);
-  else { $("#joinCode").value = urlCode.toUpperCase(); show("menu"); $("#myName").focus(); toast("Gib deinen Namen ein und tritt bei"); }
+  else { show("menu"); $("#myName").focus(); toast("Gib deinen Namen ein und tritt bei"); }
 } else show("menu");
+
+// Schachbrett-Design aus dem Shop laden (nur Optik)
+if (supabaseConfigured()) (async () => {
+  try {
+    const sb = await client();
+    const { data } = await sb.from("profiles").select("chess_board").eq("id", ME).maybeSingle();
+    if (data?.chess_board) document.body.dataset.board = data.chess_board;
+  } catch { /* egal */ }
+})();

@@ -78,7 +78,7 @@ $("#profileForm").addEventListener("submit", async (e) => {
 async function loadBoard() {
   if (!supabaseConfigured()) { $("#homeLbList").innerHTML = `<div class="lb-empty">Die Bestenliste braucht die Online-Verbindung.</div>`; return; }
   const sb = await getSupabase();
-  const { data, error } = await sb.from("profiles").select("id,name,flair,avatar,balance");
+  const { data, error } = await sb.from("profiles").select("id,name,flair,avatar,balance,frame,title");
   if (error) { $("#homeLbList").innerHTML = `<div class="lb-empty">Bestenliste nicht verfügbar. Bitte die neue schema.sql in Supabase ausführen.</div>`; return; }
   $("#homeLbList").innerHTML = leaderboardHtml(data || [], myId(), 5);
 }

@@ -1,7 +1,7 @@
 // Schiffe versenken: gegen Bot oder online zu zweit
 import { supabaseConfigured, toast, escapeHtml } from "./common.js";
 import { N, FLEET, shipCells, canPlace, randomFleet, isComplete, fleetStatus, allSunk, isHit, waterAroundSunk, botShot } from "./bslogic.js";
-import { ME, createDuel, joinDuel, loadDuel, listOpen, saveDuel, deleteDuel, watchDuel, mySide, myName } from "./duel.js";
+import { ME, createDuel, joinDuel, loadDuel, quickMatch, saveDuel, deleteDuel, watchDuel, mySide, myName } from "./duel.js";
 import { payout } from "./rewards.js";
 
 const $ = (s) => document.querySelector(s);
@@ -34,19 +34,11 @@ function show(id) {
   window.scrollTo({ top: 0 });
 }
 
-async function refreshOpen() {
-  if (!online || mode) return;
-  const list = (await listOpen("bs")).filter((r) => r.p1 !== ME);
-  $("#openList").innerHTML = list.length
-    ? list.map((r) => `<div class="open-row"><span class="lb-name">${escapeHtml(r.p1_name || "?")}</span><small>wartet</small><button class="btn primary" data-join="${r.id}">Mitspielen</button></div>`).join("")
-    : `<span class="lb-empty">Gerade wartet niemand. Erstell selbst ein Spiel!</span>`;
-  $("#openList").querySelectorAll("[data-join]").forEach((b) => (b.onclick = () => openOnline(b.dataset.join)));
-}
-
 function resetDraft() { draft = FLEET.map(() => null); sel = 0; horiz = true; hover = null; }
 
 /* ═════════════ Bot ═════════════ */
 function startBot() {
+  if (mode === "online" && row && !row.p2 && row.p1 === ME) deleteDuel(row.id);
   stopOnline();
   mode = "bot"; me = 1; G = newState();
   G.ships[2] = randomFleet(); G.ready[2] = true;
@@ -72,13 +64,16 @@ function botTurn() {
 /* ═════════════ Online ═════════════ */
 function stopOnline() { if (unwatch) unwatch(); unwatch = null; row = null; }
 
-async function createOnline() {
-  const r = await createDuel("bs", newState());
-  if (r) openOnline(r.id);
+async function quickEnter() {
+  if (!online) return;
+  stopOnline(); mode = null;
+  const m = await quickMatch("bs", () => newState());
+  if (!m) return;
+  openOnline(m.row.id, m.row);
 }
 
-async function openOnline(id) {
-  const r = await joinDuel(id);
+async function openOnline(id, known) {
+  const r = known || await joinDuel(id);
   if (!r) return toast("Spiel " + id + " gibt es nicht");
   stopOnline();
   mode = "online"; lastShot = null; resetDraft();
@@ -177,7 +172,7 @@ function leave() {
   if (mode === "online" && row && !row.p2 && row.p1 === ME) deleteDuel(row.id);
   stopOnline(); mode = null; botRef = null; G = null;
   try { history.replaceState(null, "", location.pathname); } catch { /* egal */ }
-  show("menu"); refreshOpen();
+  show("menu");
 }
 
 function maybeReward() {
@@ -332,7 +327,6 @@ function render() {
   else { main = mode === "bot" ? "Der Bot zielt …" : "Gegner ist dran"; }
   $("#status").innerHTML = `${escapeHtml(main)}<small>${escapeHtml(small)}</small>`;
   $("#share").classList.toggle("hidden", !(mode === "online" && row && !row.p2));
-  if (row) $("#codeOut").textContent = row.id;
   $("#btnResign").classList.toggle("hidden", Boolean(res) || G.phase !== "play" || (mode === "online" && !mySide(row)));
   $("#btnAgain").classList.toggle("hidden", !res);
   $("#btnAgain").textContent = mode === "bot" ? "Neues Spiel" : G.rematch ? "Revanche annehmen" : "Revanche";
@@ -344,8 +338,8 @@ document.addEventListener("keydown", (e) => {
   if ((e.key === "r" || e.key === "R") && G?.phase === "setup" && !G.ready[me] && e.target.tagName !== "INPUT") { horiz = !horiz; render(); }
 });
 $("#btnBot").onclick = startBot;
-$("#btnCreate").onclick = createOnline;
-$("#btnJoin").onclick = () => { const c = $("#joinCode").value.trim().toUpperCase(); if (c.length >= 4) openOnline(c); };
+$("#btnOnline").onclick = quickEnter;
+$("#btnBotQuick").onclick = () => startBot();
 $("#btnResign").onclick = resign;
 $("#btnAgain").onclick = again;
 $("#btnMenu").onclick = leave;
@@ -357,11 +351,9 @@ $("#btnCopy").onclick = async () => {
 
 if (!online) {
   $("#noOnline").classList.remove("hidden");
-  $("#btnCreate").disabled = true; $("#btnJoin").disabled = true;
-  $("#openList").innerHTML = `<span class="lb-empty">Nur mit Online-Verbindung.</span>`;
+  $("#btnOnline").disabled = true;
 } else {
-  refreshOpen();
-  setInterval(refreshOpen, 5000);
   const code = new URLSearchParams(location.search).get("game");
   if (code) myName().then((n) => n && openOnline(code.toUpperCase()));
+  else quickEnter();   // Direkt in eine Lobby, wie im Casino
 }

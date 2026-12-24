@@ -89,14 +89,16 @@ export function imageToAvatar(file, size = 160) {
 
 const safeAvatar = (a) => (typeof a === "string" && /^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(a) ? a : null);
 
+const FRAMES = ["bronze", "silver", "gold", "platin"];
 export function avatarHtml(p, cls = "") {
   const name = p?.name || "?";
   const img = safeAvatar(p?.avatar);
-  return `<span class="pavatar ${cls}">${img ? `<img src="${img}" alt="">` : `<b>${escapeHtml(name.trim().charAt(0).toUpperCase() || "?")}</b>`}</span>`;
+  const frame = FRAMES.includes(p?.frame) ? " framed f-" + p.frame : "";
+  return `<span class="pavatar ${cls}${frame}">${img ? `<img src="${img}" alt="">` : `<b>${escapeHtml(name.trim().charAt(0).toUpperCase() || "?")}</b>`}</span>`;
 }
 
 export function nameHtml(p) {
-  return `${escapeHtml(p?.name || "?")}${p?.flair ? ` <span class="flair">${escapeHtml(p.flair)}</span>` : ""}`;
+  return `${escapeHtml(p?.name || "?")}${p?.flair ? ` <span class="flair">${escapeHtml(p.flair)}</span>` : ""}${p?.title ? ` <span class="ptitle">${escapeHtml(p.title)}</span>` : ""}`;
 }
 
 export const euro = (n) => (Number(n) || 0).toLocaleString("de-DE") + " €";

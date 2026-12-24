@@ -27,18 +27,15 @@
         </div>
         <div class="duel-menu">
           <div class="panel">
+            <h2>Online zu zweit</h2>
+            <p>Direkt loslegen – du kommst sofort in eine Lobby, der Kollege tritt einfach bei, indem er Schiffe versenken öffnet.</p>
+            <button class="btn primary" id="btnOnline">Online spielen</button>
+          </div>
+          <div class="panel">
             <h2>Gegen Bot</h2>
             <span class="label">Stärke</span>
             <div class="seg" id="botLevel"></div>
             <button class="btn primary" id="btnBot">Spielen</button>
-          </div>
-          <div class="panel">
-            <h2>Online zu zweit</h2>
-            <p>Erstell ein Spiel – es erscheint bei allen unter „Offene Spiele“.</p>
-            <button class="btn primary" id="btnCreate">Spiel erstellen</button>
-            <span class="label">Offene Spiele</span>
-            <div class="open-list" id="openList"><span class="lb-empty">Lädt …</span></div>
-            <div class="join-row"><input type="text" id="joinCode" class="code-input" maxlength="5" placeholder="CODE" autocomplete="off"><button class="btn" id="btnJoin">Beitreten</button></div>
           </div>
         </div>
         <p class="note hidden" id="noOnline" style="max-width:900px;margin:16px auto 0">Online-Spiele brauchen die Online-Verbindung (Supabase). Gegen den Bot kannst du trotzdem spielen.</p>
@@ -50,9 +47,13 @@
           <aside class="duel-side">
             <div class="panel duel-status" id="status">—</div>
             <div class="panel duel-share hidden" id="share">
-              <span class="label">Code für deinen Gegner</span>
-              <code id="codeOut">-----</code>
-              <div class="row"><button class="btn ghost" id="btnCopy">Link kopieren</button><button class="btn ghost" id="btnCancel">Abbrechen</button></div>
+              <span class="label">Warte auf einen Mitspieler …</span>
+              <p style="margin:0;font-size:14px;color:var(--muted)">Es geht automatisch los, sobald jemand Schiffe versenken öffnet. Oder lad gezielt jemanden ein:</p>
+              <div class="row" style="flex-wrap:wrap;gap:8px">
+                <button class="btn ghost" id="btnCopy">Einladungslink kopieren</button>
+                <button class="btn" id="btnBotQuick">Gegen Bot</button>
+                <button class="btn ghost" id="btnCancel">Verlassen</button>
+              </div>
             </div>
             <div class="panel duel-players" id="players"></div>
             <div class="duel-actions">

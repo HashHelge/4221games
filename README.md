@@ -4,15 +4,15 @@ Kleine Spieleseite für die Abteilung. Reines HTML/CSS/JS ohne Build-Schritt, l�
 
 **Spiele**
 - **Schach** (angelehnt an bekannte Online-Schachseiten):
-  - lokal an einem Gerät oder online zu zweit per 5-stelligem Code oder Link
+  - lokal an einem Gerät oder online zu zweit (Schach weiterhin per Code/Link)
   - Zeitkontrollen (Bullet, Blitz, Schnellschach) oder **Arbeitsmodus** ohne Uhr
   - Figuren ziehen oder anklicken, mögliche Züge werden angezeigt
   - Premoves (online), Materialanzeige, Züge mit ← → nachspielen
   - Chat mit Emotes (online)
   - **Kollegen-Bots** ohne Zeitlimit, z. B. der „Denkorsch Bot“ nach Dennis' Lichess-Partien
   - LVM-Logo auf dem grünen Eckfeld (Datei `img/lvm-logo.png`)
-- **Vier gewinnt**: gegen den Bot (Leicht / Mittel / Schwer) oder online zu zweit. Offene Spiele erscheinen in einer Liste, beitreten auch per Code oder Link. Revanche mit getauschten Farben.
-- **Schiffe versenken**: 10×10, klassische Flotte (5, 4, 3, 3, 2), Schiffe dürfen sich nicht berühren, bei Treffer darf man nochmal. Gegen den Bot oder online zu zweit wie bei Vier gewinnt.
+- **Vier gewinnt**: gegen den Bot (Leicht / Mittel / Schwer) oder online zu zweit. **Direkt-Beitritt ohne Code:** Vier gewinnt öffnen → du bist in einer Lobby, der nächste, der es öffnet, spielt automatisch mit (wie am Casinotisch). Aus der Lobby kannst du jederzeit gegen den Bot wechseln. Revanche mit getauschten Farben.
+- **Schiffe versenken**: 10×10, klassische Flotte (5, 4, 3, 3, 2), Schiffe dürfen sich nicht berühren, bei Treffer darf man nochmal. Gegen den Bot oder online zu zweit – Direkt-Beitritt ohne Code wie bei Vier gewinnt.
 - **Casino** (`casino.html`): Blackjack, Poker, Roulette, Crash und Plinko mit einem gemeinsamen Konto und einer Bestenliste.
 - **Roulette**: europäisch (eine Null), ein Tisch für alle ohne Plätze. Zahlen (35:1), Rot/Schwarz, Gerade/Ungerade, 1–18/19–36 (1:1), Dutzende und Kolonnen (2:1). Countdown startet mit dem ersten Einsatz.
 - **Crash**: Ein grünes Pferd galoppiert, der Multiplikator steigt, bis es stürzt. Auszahlen per Knopf oder automatisch bei einem gewählten Multiplikator. Der Sturzpunkt bleibt bis zum Sturz geheim; beim Auszahlen zählt die Serverzeit des Klicks.
@@ -27,7 +27,7 @@ Kleine Spieleseite für die Abteilung. Reines HTML/CSS/JS ohne Build-Schritt, l�
 - **Trinkgeld:** An beiden Tischen kann man dem Croupier 50 € geben – er bedankt sich vor allen.
 - **Profil** (Startseite): Name, Flair-Emoji und Profilbild, gilt für alle Spiele
 - **Imposter**:
-  - *Online*: Jede:r spielt am eigenen Handy. Raum erstellen, Code teilen, Rolle erscheint auf dem eigenen Gerät, Abstimmung im Spiel.
+  - *Online*: Jede:r spielt am eigenen Handy. **Ohne Code:** Alle, die Imposter → Online öffnen, landen in derselben Runde (ein gemeinsamer Raum). Die erste Person startet ab 3 Mitspielern. Rolle erscheint auf dem eigenen Gerät, Abstimmung im Spiel.
   - *Ein Handy*: Pass-and-Play, das Gerät geht reihum.
 
 **Geld für andere Spiele:** Bei Imposter (online), Schach (online und gegen Bots), Vier gewinnt und Schiffe versenken (online und gegen den Bot) gibt es 250 € für einen Sieg, 100 € fürs Verlieren und 175 € bei Remis. Damit niemand Geld „farmt“: pro Spiel höchstens 10 bezahlte Partien am Tag (Imposter 20), Mindestlänge (Schach 10 Halbzüge, Vier gewinnt 6 eigene Steine, Schiffe 10 eigene Schüsse). Lokales Schach und Imposter an einem Handy bringen kein Geld.
@@ -64,8 +64,8 @@ Hinweise:
 
 ## So läuft Online-Imposter
 
-1. Eine Person wählt *Imposter → Online*, gibt ihren Namen ein und tippt **Neuen Raum erstellen**. Sie ist der Host.
-2. Die anderen öffnen den Einladungslink oder geben den Code ein.
+1. Jede Person wählt *Imposter → Online* und gibt beim ersten Mal ihren Namen ein – danach landen alle automatisch in derselben Runde.
+2. Ein Code ist nicht nötig. (Der erste, der beitritt, wird Host; verlässt der Host, übernimmt automatisch der nächste.)
 3. Der Host stellt Imposter-Anzahl und Kategorien ein und startet die Runde (ab 3 Personen).
 4. Jede:r tippt auf die eigene Karte. Dann wird reihum geredet, angefangen bei der angezeigten Person.
 5. Der Host startet die Abstimmung. Wenn alle abgestimmt haben, wird automatisch aufgelöst.
@@ -102,7 +102,7 @@ crash.html               Crash (js/crash.js, css/crash.css, js/horse.js = das Pf
 plinko.html              Plinko (js/plinko.js, css/plinko.css)
 viergewinnt.html         Vier gewinnt (js/c4.js, js/c4logic.js = Regeln + Bot)
 schiffe.html             Schiffe versenken (js/bs.js, js/bslogic.js = Regeln + Bot)
-js/duel.js               Online-Partien zu zweit (offene Spiele, Code, Revanche)
+js/duel.js               Online-Partien zu zweit (Direkt-Beitritt, Revanche)
 css/duel.css             Design von Vier gewinnt und Schiffe versenken
 js/rewards.js            Geld für gewonnene / gespielte Partien
 js/room.js               Gemeinsamer Tisch ohne Plätze (Roulette, Crash)
@@ -143,6 +143,15 @@ Ein Bot spielt in bekannten Stellungen die Züge der Person aus ihren Lichess-Pa
 - **Absicherung der Kontostände:** Kontostände lassen sich aus dem Browser nicht direkt ändern, nur über die Funktionen der Datenbank (Gratis-1000, Mülleimer, Casino-Abrechnung, Plinko, Belohnungen, Admin). Die Casino-Abrechnung kappt Gewinne passend zu den Einsätzen (Blackjack 8×, Roulette 35×, Crash 499×, Poker nur so viel, wie andere verlieren) und bucht nur Runden der letzten 3 Stunden.
 - **Schneeflocken:** dezente, animierte Flocken auf allen Seiten. An- und ausschalten im Admin-Tool (Häkchen „Schneeflocken auf der Seite anzeigen", Spalte `site_config.snow`). Bei „Bewegung reduzieren" im Betriebssystem bleiben sie automatisch aus.
 - **Lauftext im Hauptmenü:** Über Profil und Bestenliste läuft ein Hinweistext durch. Ändern oder ausblenden im Admin-Tool unter „Lauftext im Hauptmenü“; der Text liegt in der Tabelle `site_config`.
+- **Erfolge** (`erfolge.html`, Link bei „Dein Profil"): je Spiel drei Ränge mit Fortschrittsbalken (z. B. Blackjack 10.000/50.000/100.000 € gewonnen, Schach 5/25/50 Siege). Ein freigeschalteter Rang gibt einen Titel, den man hinter den Namen legen kann (`profiles.title`).
+- **Statistik** (`stats.html`, versteckt – Klick aufs Profilbild im Hauptmenü): alle interessanten Werte je Spiel (gewonnenes Geld, beste Hand, bester Crash-Multiplikator, Plinko-Kugeln, Siege …). Die Zähler stehen in `player_stats` und werden serverseitig von den Abrechnungen mitgeschrieben.
+- **Shop** (`shop.html`, Link bei „Dein Profil"): Hier gibt man das verdiente Geld für Kosmetik aus – alles rein optisch.
+  - *Flairs*: 12 Premium-Emojis zum Kaufen und neben dem Namen anlegen.
+  - *Avatar-Rahmen*: Bronze (5.000), Silber (10.000), Gold (20.000), Platin (50.000, schimmert). Nur der Reihe nach erwerbbar.
+  - *Kartenrücken* (Blackjack/Poker) und *Schachbretter*: je 2.500 €, LVM-Grün 10.000 €.
+  - *Lauftext-Tagespass* (25.000 €): einen Tag lang den Lauftext im Hauptmenü bestimmen.
+  - Gekauft/angelegt wird nur über Datenbank-Funktionen; Besitz steht in `inventory`, Preise in `shop_items`. Käufe stehen im Kontoprotokoll als „Shop".
+- **Popup-Nachricht an einen Spieler:** Im Admin-Tool bei einem Konto auf „Nachricht" tippen und Text senden. Der Spieler sieht sie als Popup, sobald er die Seite das nächste Mal öffnet; nach dem Wegklicken kommt sie nicht wieder (Tabelle `player_messages`).
 - **Kontoprotokoll:** Jede Änderung eines Kontostands wird mit Zeit, Betrag und Weg gespeichert. Im Admin-Tool unten unter „Kontoprotokoll“; Auffälliges ist rot markiert.
 - Weiterhin möglich für Leute mit Entwicklertools: Spielergebnisse im Browser des Spielleiters manipulieren oder Karten anderer sehen (der Spielstand liegt offen in der Datenbank). Große Sprünge fallen aber im Protokoll auf.
 - Bei Schiffe versenken liegen die Schiffe beider Seiten in der Datenbank. Wer die Entwicklertools bedienen kann, könnte schummeln – gleiches Prinzip wie oben.
@@ -150,7 +159,7 @@ Ein Bot spielt in bekannten Stellungen die Züge der Person aus ihren Lichess-Pa
 
 ## Admin-Tool
 
-Unter `…/admin.html` (nirgends verlinkt) kannst du Konten umbenennen, den Kontostand ändern oder Konten löschen.
+Unter `…/admin.html` (nirgends verlinkt) kannst du Konten umbenennen, den Kontostand ändern, Konten löschen, **Spieler vom Tisch werfen** (Knopf „Vom Tisch" – entfernt jemanden von Blackjack- und Poker-Plätzen, falls er den Platz blockiert, z. B. nach zugeklapptem Laptop). Mit „Nachricht" schickst du einem Spieler ein Popup, das er beim nächsten Öffnen sieht.
 
 **PIN einrichten** – einmalig im Supabase SQL Editor (nicht in die schema.sql schreiben, die liegt öffentlich auf GitHub):
 

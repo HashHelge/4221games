@@ -5,6 +5,7 @@ import { createLocalClient } from "./localdb.js";
 import { myId, localName, localFlair, avatarHtml, nameHtml, euro, leaderboardHtml, FLAIRS } from "./profile.js";
 import { TIP, payTip, currentThanks } from "./casino.js";
 import * as L from "./pokerlogic.js";
+import { bestHand } from "./pokereval.js";
 
 const STALE_SEAT = 45000;
 const BOT = "practice-bot"; // nur im Übungsmodus
@@ -327,7 +328,20 @@ function cardHtml(c, key, hidden) {
   return `<div class="pcard${red ? " red" : ""}${isNew ? " deal" : ""}"><span class="ci">${r}<i>${SUITS[c[1]]}</i></span><span class="cs">${SUITS[c[1]]}</span></div>`;
 }
 
+let reportedHandRound = null;
+function reportPokerHand() {
+  if (!S || S.phase !== "showdown") return;
+  const seat = mySeat(); if (seat == null) return;
+  const me = S.players?.[seat];
+  if (!me || me.folded || !(me.cards?.length) || !(S.board?.length >= 5)) return;
+  if (reportedHandRound === S.round) return;
+  reportedHandRound = S.round;
+  try { const rank = bestHand([...me.cards, ...S.board]).score[0] + 1; sb.rpc("stat_poker_hand", { p_id: ME, p_rank: rank }); } catch { /* egal */ }
+}
+
 function render() {
+  document.body.dataset.cardback = myProfile()?.card_back || "";
+  reportPokerHand();
   if (!row) return;
   renderBoard();
   renderSeats();

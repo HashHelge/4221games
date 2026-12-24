@@ -270,3 +270,9 @@ piece.black { color: #1b1b1b; }
 }
 @media (max-width: 560px) { .say-bubble { display: none; } }
 .color-pick piece.black { -webkit-text-stroke: 1px #cfd8d2; }
+
+/* Schachbrett-Designs aus dem Shop */
+[data-board="wood"] { --sq-light: #f0d9b5; --sq-dark: #b58863; }
+[data-board="blue"] { --sq-light: #dee3e6; --sq-dark: #4b7399; }
+[data-board="gray"] { --sq-light: #e8e8e8; --sq-dark: #8f8f8f; }
+[data-board="lvm"]  { --sq-light: #e7f3ea; --sq-dark: #008a3e; }

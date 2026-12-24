@@ -49,10 +49,16 @@ function render() {
       <div class="adm-actions">
         <button class="btn" data-do="name">Umbenennen</button>
         <button class="btn" data-do="balance">Kontostand</button>
+        <button class="btn" data-do="kick">Vom Tisch</button>
+        <button class="btn" data-do="msg">Nachricht</button>
         <button class="btn" data-do="log">Protokoll</button>
         <button class="btn ${confirmDel === p.id ? "primary" : "danger"}" data-do="delete">${confirmDel === p.id ? "Wirklich löschen?" : "Löschen"}</button>
       </div>
-      ${ed ? `<form class="adm-edit" data-form="${ed}">
+      ${ed === "msg" ? `<form class="adm-edit" data-form="msg">
+        <textarea maxlength="500" rows="2" placeholder="Nachricht an ${escapeHtml(p.name)} …" required style="flex:1 1 220px;resize:vertical;font:inherit"></textarea>
+        <button class="btn primary" type="submit">Senden</button>
+        <button class="btn ghost" type="button" data-do="cancel">Abbrechen</button>
+      </form>` : ed ? `<form class="adm-edit" data-form="${ed}">
         <input type="${ed === "balance" ? "number" : "text"}" ${ed === "balance" ? 'min="0" step="10"' : 'maxlength="20"'} value="${escapeHtml(ed === "balance" ? String(p.balance) : p.name)}" required>
         <button class="btn primary" type="submit">Speichern</button>
         <button class="btn ghost" type="button" data-do="cancel">Abbrechen</button>
@@ -65,8 +71,9 @@ function render() {
     rowEl.querySelectorAll("[data-do]").forEach((b) => (b.onclick = () => action(id, b.dataset.do)));
     const form = rowEl.querySelector("form");
     if (form) {
-      form.querySelector("input").focus();
-      form.onsubmit = (e) => { e.preventDefault(); save(id, form.dataset.form, form.querySelector("input").value); };
+      const field = form.querySelector("input, textarea");
+      field.focus();
+      form.onsubmit = (e) => { e.preventDefault(); save(id, form.dataset.form, field.value); };
     }
   });
 }
@@ -74,6 +81,12 @@ function render() {
 async function action(id, what) {
   if (what === "cancel") { editing = null; return render(); }
   if (what === "log") { logPid = id; loadLog(); $("#logSec").scrollIntoView({ behavior: "smooth" }); return; }
+  if (what === "kick") {
+    const { data, error } = await sb.rpc("admin_kick", { p_pin: pin, p_id: id });
+    if (error) return toast("Fehlgeschlagen: " + error.message);
+    toast(data?.removed ? "Vom Tisch entfernt" : "Saß an keinem Tisch");
+    return;
+  }
   if (what === "delete") {
     if (confirmDel !== id) { confirmDel = id; render(); setTimeout(() => { if (confirmDel === id) { confirmDel = null; render(); } }, 4000); return; }
     confirmDel = null;
@@ -87,6 +100,14 @@ async function action(id, what) {
 }
 
 async function save(id, kind, value) {
+  if (kind === "msg") {
+    const body = value.trim();
+    if (!body) return;
+    const { error } = await sb.rpc("admin_message", { p_pin: pin, p_id: id, p_body: body });
+    if (error) return toast("Senden fehlgeschlagen: " + error.message);
+    editing = null; render();
+    return toast("Nachricht gesendet – erscheint beim nächsten Öffnen");
+  }
   const { error } = kind === "name"
     ? await sb.rpc("admin_rename", { p_pin: pin, p_id: id, p_name: value.trim() })
     : await sb.rpc("admin_set_balance", { p_pin: pin, p_id: id, p_balance: Math.max(0, Math.round(+value || 0)) });

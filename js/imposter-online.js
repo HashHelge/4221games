@@ -7,6 +7,7 @@ const $ = (s) => document.querySelector(s);
 const ME = clientId();
 const NAME_KEY = "4221-name";
 const SETTINGS_KEY = "4221-imposter-online";
+const SHARED = "4221";  // ein gemeinsamer Raum für alle (wie der Casinotisch)
 
 const S = {
   sb: null, code: null, room: null, players: [],
@@ -47,18 +48,17 @@ $("#modeOnline").onclick = () => {
     $("#oNoOnline").classList.remove("hidden");
     return toast("Online-Modus ist noch nicht eingerichtet");
   }
-  $("#oName").value = store.get(NAME_KEY) || "";
-  showSection("onStart");
+  if (store.get(NAME_KEY)) joinShared();          // Name bekannt -> direkt in die Runde
+  else { $("#oName").value = ""; showSection("onStart"); $("#oName").focus(); }
 };
 $("#oBack").onclick = () => showSection("modeSel");
-$("#oCreate").onclick = createRoom;
-$("#oJoin").onclick = () => joinRoom($("#oCode").value.trim().toUpperCase());
-$("#oCode").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#oJoin").click(); });
+$("#oCreate").onclick = joinShared;
+$("#oName").addEventListener("keydown", (e) => { if (e.key === "Enter") joinShared(); });
 $("#oLeave").onclick = () => exitRoom(true);
 
 function readName() {
-  const n = $("#oName").value.trim().slice(0, 20);
-  if (!n) { toast("Bitte gib deinen Namen ein"); $("#oName").focus(); return null; }
+  const n = ($("#oName").value.trim() || store.get(NAME_KEY) || "").slice(0, 20);
+  if (!n) { showSection("onStart"); toast("Bitte gib deinen Namen ein"); $("#oName").focus(); return null; }
   store.set(NAME_KEY, n);
   return n;
 }
@@ -68,29 +68,22 @@ async function client() {
   return S.sb;
 }
 
-async function createRoom() {
+async function joinShared() {
   const name = readName();
   if (!name || S.busy) return;
   S.busy = true;
   try {
     const sb = await client().catch((e) => { toast("Supabase konnte nicht geladen werden"); throw e; });
-    for (let i = 0; i < 4; i++) {
-      const id = genCode();
-      const { error } = await sb.from("imposter_rooms").insert({ id, host: ME, settings: savedSettings() });
-      if (!error) return await joinRoom(id, name);
-      if (!String(error.code).startsWith("23")) { console.error(error); return toast("Fehler: " + error.message); }
-    }
-    toast("Konnte keinen Raum erstellen");
+    // Gemeinsamen Raum sicherstellen – die erste Person legt ihn an, Konflikt (existiert schon) ist ok
+    const { error } = await sb.from("imposter_rooms").insert({ id: SHARED, host: ME, settings: savedSettings() });
+    if (error && !String(error.code).startsWith("23")) { console.error(error); return toast("Fehler: " + error.message); }
+    await joinRoom(SHARED, name);
   } finally { S.busy = false; }
 }
 
 async function joinRoom(id, name = readName()) {
   if (!name) return;
-  if (!id || id.length < 4) return toast("Bitte Code eingeben");
   const sb = await client();
-  const { data: room, error: e1 } = await sb.from("imposter_rooms").select("id").eq("id", id).maybeSingle();
-  if (e1) { console.error(e1); return toast("Verbindung fehlgeschlagen: " + e1.message); }
-  if (!room) return toast("Raum " + id + " gibt es nicht");
   const { error } = await sb.from("imposter_players")
     .upsert({ room_id: id, client_id: ME, name }, { onConflict: "room_id,client_id" });
   if (error) { console.error(error); return toast("Beitreten fehlgeschlagen: " + error.message); }
@@ -456,12 +449,11 @@ $("#rGuessed").onclick = () => {
 
 /* ───────── Start über Einladungslink ───────── */
 
+// Einladungslink oder direkter Aufruf: es gibt nur noch den gemeinsamen Raum
 const urlRoom = new URLSearchParams(location.search).get("room");
 if (urlRoom && supabaseConfigured()) {
-  const code = urlRoom.toUpperCase();
   const name = store.get(NAME_KEY);
-  $("#oCode").value = code;
   $("#oName").value = name || "";
-  if (name) joinRoom(code, name);
+  if (name) joinShared();
   else { showSection("onStart"); $("#oName").focus(); toast("Gib deinen Namen ein und tritt bei"); }
 }

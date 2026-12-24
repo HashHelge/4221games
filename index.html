@@ -34,13 +34,17 @@
 
       <section class="home-top">
         <div class="profile-card" id="profileCard">
-          <span id="pcAvatar"></span>
+          <a id="pcAvatar" href="stats.html" title="Deine Statistik ansehen" aria-label="Deine Statistik"></a>
           <div class="pc-info">
             <span class="label">Dein Profil</span>
             <b id="pcName">Noch kein Profil</b>
             <span id="pcBal" class="pc-bal"></span>
           </div>
-          <button class="btn" id="pcEdit" type="button">Profil bearbeiten</button>
+          <div class="pc-actions">
+            <button class="btn" id="pcEdit" type="button">Profil bearbeiten</button>
+            <a class="btn" href="shop.html" id="pcShop">Shop <span class="pc-new">Neu</span></a>
+            <a class="btn" href="erfolge.html" id="pcAch">Erfolge <span class="pc-new">Neu</span></a>
+          </div>
         </div>
         <div class="lb-card" id="homeLb">
           <div class="lb-head"><span class="label">Casino-Bestenliste</span><a href="casino.html" class="lb-link">Ins Casino →</a></div>

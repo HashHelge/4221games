@@ -27,7 +27,7 @@
       <section id="menu" class="stack" style="gap:20px;max-width:760px;margin:0 auto">
         <div>
           <h1 class="title">Schach</h1>
-          <p class="sub" style="margin:0">Zeit wählen, dann lokal spielen oder online jemanden einladen.</p>
+          <p class="sub" style="margin:0">Bedenkzeit wählen, dann online direkt beitreten oder lokal spielen.</p>
         </div>
 
         <button class="bot-banner" id="btnBots" type="button">
@@ -43,20 +43,16 @@
 
         <div class="menu-grid">
           <div class="panel stack">
+            <span class="label">Online zu zweit</span>
+            <label class="label" for="myName" style="text-transform:none;letter-spacing:0;font-size:13px">Dein Name</label>
+            <input type="text" id="myName" maxlength="20" placeholder="z. B. Anna" autocomplete="nickname">
+            <p style="margin:0;color:var(--muted);font-size:14px">Du kommst direkt in eine Lobby mit der gewählten Bedenkzeit. Wer dieselbe Zeit wählt, spielt automatisch mit.</p>
+            <button class="btn primary" id="btnOnline">Online spielen</button>
+          </div>
+          <div class="panel stack">
             <span class="label">Lokal</span>
             <p style="margin:0;color:var(--muted)">Beide Seiten an diesem Gerät.</p>
             <button class="btn" id="btnLocal">Lokal spielen</button>
-          </div>
-          <div class="panel stack">
-            <span class="label">Online</span>
-            <label class="label" for="myName" style="text-transform:none;letter-spacing:0;font-size:13px">Dein Name</label>
-            <input type="text" id="myName" maxlength="20" placeholder="z. B. Anna" autocomplete="nickname">
-            <button class="btn primary" id="btnCreate">Spiel erstellen</button>
-          </div>
-          <div class="panel stack">
-            <span class="label">Beitreten</span>
-            <input type="text" id="joinCode" class="code-input" maxlength="5" placeholder="CODE" autocomplete="off">
-            <button class="btn" id="btnJoin">Beitreten</button>
           </div>
         </div>
         <p class="note hidden" id="noOnline">Online-Modus ist noch nicht eingerichtet. Trag die Supabase-Daten in <code>js/config.js</code> ein (siehe README).</p>
@@ -122,8 +118,9 @@
 
             <div class="box share hidden" id="sharePanel">
               <span class="dot-live" id="live" title="Live-Verbindung"></span>
-              <code id="codeOut">-----</code>
-              <button class="btn ghost" id="btnCopy">Link kopieren</button>
+              <span style="font-size:13px;color:var(--muted)">Wartet auf Gegner</span>
+              <code id="codeOut" class="hidden">-----</code>
+              <button class="btn ghost" id="btnCopy">Einladungslink kopieren</button>
             </div>
 
             <div class="box moves-card">

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shop · 4221-Games</title>
+  <meta name="theme-color" content="#008a3e">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23008a3e'/><text x='50' y='66' font-size='46' font-family='sans-serif' font-weight='700' fill='%23ffffff' text-anchor='middle'>42</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/shop.css">
+  <script src="js/theme.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="./">4221<span>—</span>Games</a>
+      <div class="top-right"><span class="crumb"><a href="./">Spiele</a> / Shop</span><button class="theme-btn" data-theme-toggle type="button" aria-label="Farbmodus wechseln"></button></div>
+    </header>
+
+    <main>
+      <div class="shop-head">
+        <div>
+          <h1 class="title">Shop</h1>
+          <p class="sub" style="margin:4px 0 0">Gib dein verdientes Geld für Kosmetik aus. Alles rein optisch – kein Spielvorteil.</p>
+        </div>
+        <div class="shop-wallet" id="wallet"><span class="label">Dein Guthaben</span><b id="bal">…</b></div>
+      </div>
+
+      <p class="note hidden" id="noOnline">Der Shop braucht die Online-Verbindung (Supabase).</p>
+
+      <section class="shop-sec">
+        <div class="eyebrow">Flairs</div>
+        <p class="shop-hint">Erscheint neben deinem Namen. Einer ist gleichzeitig angelegt.</p>
+        <div class="shop-grid" id="flairs"></div>
+      </section>
+
+      <section class="shop-sec">
+        <div class="eyebrow">Avatar-Rahmen</div>
+        <p class="shop-hint">Nur der Reihe nach erwerbbar: erst Bronze, dann Silber, Gold, Platin. Platin schimmert.</p>
+        <div class="shop-grid frames" id="frames"></div>
+      </section>
+
+      <section class="shop-sec">
+        <div class="eyebrow">Kartenrücken · Blackjack &amp; Poker</div>
+        <p class="shop-hint">Das Design deiner verdeckten Karten.</p>
+        <div class="shop-grid" id="cardbacks"></div>
+      </section>
+
+      <section class="shop-sec">
+        <div class="eyebrow">Schachbretter</div>
+        <p class="shop-hint">Die Feldfarben deines Schachbretts.</p>
+        <div class="shop-grid" id="boards"></div>
+      </section>
+
+      <section class="shop-sec">
+        <div class="eyebrow">Lauftext</div>
+        <p class="shop-hint">Für 25.000 € darfst du einen Tag lang den Lauftext im Hauptmenü bestimmen.</p>
+        <div class="ticker-box panel" id="tickerBox"></div>
+      </section>
+    </main>
+    <footer class="foot">4221-Games · Shop</footer>
+  </div>
+  <script type="module" src="js/shop.js"></script>
+</body>
+</html>

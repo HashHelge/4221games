@@ -499,6 +499,7 @@ function totalBadge(cards) {
 }
 
 function render() {
+  document.body.dataset.cardback = myProfile()?.card_back || "";
   if (!row) return;
   renderDealer();
   renderSeats();

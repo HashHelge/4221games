@@ -166,3 +166,10 @@ header.top.slim { padding: 14px 0; }
   .sit-btn { padding: 8px 4px; font-size: 11px; }
   .chip-stack { font-size: 10px; padding: 1px 6px; }
 }
+
+/* Kartenrücken aus dem Shop (gilt für den eigenen Bildschirm) */
+[data-cardback="navy"] .pcard.back { background: radial-gradient(circle at 50% 45%, #2a4a7a, #13233f); }
+[data-cardback="red"] .pcard.back { background: repeating-linear-gradient(135deg, #9b1c2e 0 5px, #b52436 5px 10px); }
+[data-cardback="carbon"] .pcard.back { background: #1a1a1a; background-image: radial-gradient(rgba(255,255,255,.14) 1px, transparent 1px); background-size: 6px 6px; }
+[data-cardback="lvm"] .pcard.back { background: linear-gradient(135deg, #008a3e, #015a2a); position: relative; }
+[data-cardback="lvm"] .pcard.back::after { content: "4221"; position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255,255,255,.9); font-family: var(--mono, monospace); font-weight: 700; font-size: calc(var(--cw) * .3); }
