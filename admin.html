@@ -28,7 +28,27 @@
     .adm-actions .btn { padding: 8px 12px; font-size: 13px; }
     .adm-edit { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .adm-edit input { flex: 1 1 180px; }
+    .adm-banner textarea { width: 100%; resize: vertical; min-height: 64px; font: inherit; }
+    .adm-snow { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; margin-top: 2px; }
+    .adm-snow input { width: 18px; height: 18px; }
     @media (max-width: 640px) { .adm-row { grid-template-columns: auto minmax(0, 1fr); } .adm-bal { grid-column: 2; } .adm-actions { grid-column: 1 / -1; justify-content: flex-start; } }
+    .adm-log { margin-top: 28px; }
+    .adm-log h2 { font-size: 18px; margin: 0; }
+    .adm-log .adm-bar { margin: 10px 0 12px; }
+    .adm-log label { white-space: nowrap; display: inline-flex; gap: 6px; align-items: center; font-size: 14px; color: var(--muted); cursor: pointer; }
+    .adm-chip { display: inline-flex; gap: 6px; align-items: center; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 6px 4px 12px; font-size: 13px; }
+    .adm-chip button { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; }
+    .adm-tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+    .adm-table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--surface); }
+    .adm-table th, .adm-table td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    .adm-table th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 400; }
+    .adm-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .adm-table td.plus { color: var(--accent); }
+    .adm-table td.minus { color: var(--muted); }
+    .adm-table tr.flag td { background: color-mix(in srgb, var(--danger) 12%, transparent); }
+    .adm-table tr.flag td:first-child { box-shadow: inset 3px 0 0 var(--danger); }
+    .adm-table button.linky { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-decoration: underline dotted; }
+    .adm-flagnote { color: var(--muted); font-size: 13px; margin: 8px 2px 0; }
   </style>
 </head>
 <body>
@@ -50,12 +70,42 @@
       </section>
 
       <section id="panel" class="hidden">
+        <section class="adm-banner panel stack" id="bannerSec" style="gap:10px;margin-bottom:16px">
+          <div class="row" style="justify-content:space-between;align-items:baseline">
+            <span class="label">Lauftext im Hauptmenü</span>
+            <span class="adm-stats" id="bannerState"></span>
+          </div>
+          <textarea id="bannerText" rows="3" maxlength="400" placeholder="Leer lassen, um den Lauftext auszublenden"></textarea>
+          <div class="row" style="gap:8px">
+            <button class="btn primary" id="bannerSave" type="button">Speichern</button>
+            <button class="btn ghost" id="bannerClear" type="button">Ausblenden</button>
+          </div>
+          <label class="adm-snow" for="snowToggle">
+            <input type="checkbox" id="snowToggle">
+            <span>Schneeflocken auf der Seite anzeigen</span>
+          </label>
+        </section>
+
         <div class="adm-bar">
           <input type="text" id="search" placeholder="Suchen …" autocomplete="off">
           <span class="adm-stats" id="stats"></span>
           <button class="btn ghost" id="logout">Abmelden</button>
         </div>
         <div class="adm-list" id="list"></div>
+
+        <section class="adm-log" id="logSec">
+          <div class="adm-bar">
+            <h2>Kontoprotokoll</h2>
+            <span id="logFilter"></span>
+            <label><input type="checkbox" id="logFlagOnly"> nur Auffälliges</label>
+            <button class="btn ghost" id="logReload">Neu laden</button>
+          </div>
+          <div class="adm-tablewrap"><table class="adm-table">
+            <thead><tr><th>Zeit</th><th>Konto</th><th>Weg</th><th style="text-align:right">Änderung</th><th style="text-align:right">Neuer Stand</th></tr></thead>
+            <tbody id="logBody"></tbody>
+          </table></div>
+          <p class="adm-flagnote">Rot markiert: Änderungen ab 20.000 € (außer durch Admin) und alles, was nicht über einen normalen Spielweg kam.</p>
+        </section>
       </section>
     </main>
   </div>

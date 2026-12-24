@@ -3,6 +3,8 @@
 (function () {
   var KEY = "4221-theme";
   var root = document.documentElement;
+  // Pfad zu snow.js aus dem eigenen Skript ableiten (funktioniert auch in Unterordnern auf GitHub Pages)
+  var SNOW_URL = (document.currentScript && document.currentScript.src || "js/theme.js").replace(/theme\.js(\?.*)?$/, "snow.js");
   var saved = null;
   try { saved = localStorage.getItem(KEY); } catch (e) {}
   if (saved === "light" || saved === "dark") root.setAttribute("data-theme", saved);
@@ -37,4 +39,9 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
+
+  // Schneeflocken (an/aus im Admin-Tool). Als Modul nachgeladen, damit sie auf jeder Seite erscheinen.
+  function loadSnow() { import(SNOW_URL).catch(function () {}); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", loadSnow);
+  else loadSnow();
 })();

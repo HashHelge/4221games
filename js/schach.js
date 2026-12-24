@@ -2,7 +2,7 @@ import { Chess } from "https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm";
 import { getSupabase, supabaseConfigured, clientId, toast, escapeHtml } from "./common.js";
 import { BOTS, loadBot, chooseMove } from "./bots.js";
 import { warmUp } from "./engine.js";
-import { claimReward } from "./rewards.js";
+import { payout } from "./rewards.js";
 
 /* ═════════════ Einstellungen ═════════════ */
 
@@ -737,12 +737,16 @@ function render() {
 function maybeReward() {
   const res = currentResult();
   if (!res || history.length < 10 || !myColor) return;
-  let ref;
-  if (mode === "online" && online.row?.white && online.row?.black) ref = online.id;
-  else if (mode === "bot" && bot.ref) ref = bot.ref;
-  else return;
-  const outcome = res.result === "½-½" ? "draw" : (res.result === "1-0") === (myColor === "w") ? "win" : "lose";
-  claimReward("schach", ref, outcome);
+  const resOf = (c) => (res.result === "½-½" ? "draw" : (res.result === "1-0") === (c === "w") ? "win" : "lose");
+  if (mode === "online" && online.row?.white && online.row?.black) {
+    const r = online.row;
+    payout("schach", online.id, [
+      { pid: r.white, name: r.white_name || "Weiß", result: resOf("w") },
+      { pid: r.black, name: r.black_name || "Schwarz", result: resOf("b") }
+    ]);
+  } else if (mode === "bot" && bot.ref) {
+    payout("schach", bot.ref, [{ pid: clientId(), result: resOf(myColor) }]);
+  }
 }
 
 function shownPosition() {

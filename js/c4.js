@@ -2,7 +2,7 @@
 import { supabaseConfigured, toast, escapeHtml } from "./common.js";
 import { COLS, ROWS, emptyBoard, dropRow, findWin, findWinAt, isFull, botMove } from "./c4logic.js";
 import { ME, createDuel, joinDuel, listOpen, saveDuel, deleteDuel, watchDuel, mySide, myName } from "./duel.js";
-import { claimReward } from "./rewards.js";
+import { payout } from "./rewards.js";
 
 const $ = (s) => document.querySelector(s);
 const online = supabaseConfigured();
@@ -162,9 +162,12 @@ function leave() {
 /* ═════════════ Belohnung ═════════════ */
 function maybeReward() {
   if (!result || moves.length < MIN_MOVES || !me) return;
-  const res = result.winner === 0 ? "draw" : result.winner === me ? "win" : "lose";
-  if (mode === "bot") claimReward("c4", botRef, res);
-  else if (mode === "online" && row?.p2) claimReward("c4", row.id, res);
+  const resOf = (side) => (result.winner === 0 ? "draw" : result.winner === side ? "win" : "lose");
+  if (mode === "bot") payout("c4", botRef, [{ pid: ME, result: resOf(me) }]);
+  else if (mode === "online" && row?.p2) payout("c4", row.id, [
+    { pid: row.p1, name: row.p1_name, result: resOf(1) },
+    { pid: row.p2, name: row.p2_name, result: resOf(2) }
+  ]);
 }
 
 /* ═════════════ Darstellung ═════════════ */

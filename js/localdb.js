@@ -2,7 +2,7 @@
 // Nur für Blackjack, wenn keine Online-Verbindung eingerichtet ist. Daten bleiben auf diesem Gerät.
 
 const KEY = "4221-localdb";
-const PK = { profiles: ["id"], bj_seats: ["seat"], bj_state: ["id"], bj_actions: ["id"], bj_payouts: ["round", "pid"], pk_seats: ["seat"], pk_state: ["id"], pk_actions: ["id"],
+const PK = { profiles: ["id"], site_config: ["id"], bj_seats: ["seat"], bj_state: ["id"], bj_actions: ["id"], bj_payouts: ["round", "pid"], pk_seats: ["seat"], pk_state: ["id"], pk_actions: ["id"],
   casino_state: ["id"], casino_present: ["game", "pid"], casino_actions: ["id"], duel_games: ["id"], game_rewards: ["ref", "pid"] };
 const SEATS_T = ["bj_seats", "pk_seats"];
 const iso = () => new Date().toISOString();
@@ -133,6 +133,25 @@ function rpc(name, a = {}) {
     else if (used >= lim) data = { ok: false, why: "limit", limit: lim };
     else if (db.game_rewards.some((x) => x.ref === a.p_ref && x.pid === a.p_id)) data = { ok: false, why: "done" };
     else { db.game_rewards.push({ ref: a.p_ref, pid: a.p_id, game: a.p_game, amount: amt, day: today }); p.balance += amt; touchProfile(p); data = { ok: true, amount: amt, balance: p.balance, left: lim - used - 1 }; }
+  } else if (name === "game_payout") {
+    // Spiegel von public.game_payout in schema.sql
+    const today = berlin().date, lim = a.p_game === "imposter" ? 20 : 10, players = [];
+    for (const x of a.p_players || []) {
+      let amt = { win: 250, lose: 100, draw: 175 }[x.result] || 0;
+      if (!x.pid || !amt) continue;
+      const old = db.game_rewards.find((r) => r.ref === a.p_ref && r.pid === x.pid);
+      let why = "paid", created = false;
+      if (old) amt = old.amount;
+      else {
+        let p = prof(x.pid);
+        if (!p) { p = { id: x.pid, name: String(x.name || "").trim().slice(0, 24) || "Spieler", ...defaults("profiles") }; db.profiles.push(p); emit("profiles", "INSERT", p); persist(); created = true; }
+        const used = db.game_rewards.filter((r) => r.pid === x.pid && r.game === a.p_game && r.day === today).length;
+        if (used >= lim) { why = "limit"; amt = 0; }
+        else { db.game_rewards.push({ ref: a.p_ref, pid: x.pid, game: a.p_game, amount: amt, day: today }); p.balance += amt; touchProfile(p); }
+      }
+      players.push({ pid: x.pid, name: x.name, result: x.result, amount: amt, why, new: created });
+    }
+    data = { ok: true, limit: lim, players };
   } else if (name === "casino_tip") {
     const p = prof(a.p_id);
     if (p && p.balance >= 50) { p.balance -= 50; touchProfile(p); data = { ok: true, balance: p.balance }; } else data = { ok: false };

@@ -22,6 +22,7 @@ async function login(p) {
   $("#login").classList.add("hidden");
   $("#panel").classList.remove("hidden");
   load();
+  loadBanner();
   return true;
 }
 
@@ -30,6 +31,7 @@ async function load() {
   if (error) return toast("Profile konnten nicht geladen werden");
   list = (data || []).sort((a, b) => b.balance - a.balance);
   render();
+  loadLog();
 }
 
 function render() {
@@ -47,6 +49,7 @@ function render() {
       <div class="adm-actions">
         <button class="btn" data-do="name">Umbenennen</button>
         <button class="btn" data-do="balance">Kontostand</button>
+        <button class="btn" data-do="log">Protokoll</button>
         <button class="btn ${confirmDel === p.id ? "primary" : "danger"}" data-do="delete">${confirmDel === p.id ? "Wirklich löschen?" : "Löschen"}</button>
       </div>
       ${ed ? `<form class="adm-edit" data-form="${ed}">
@@ -70,6 +73,7 @@ function render() {
 
 async function action(id, what) {
   if (what === "cancel") { editing = null; return render(); }
+  if (what === "log") { logPid = id; loadLog(); $("#logSec").scrollIntoView({ behavior: "smooth" }); return; }
   if (what === "delete") {
     if (confirmDel !== id) { confirmDel = id; render(); setTimeout(() => { if (confirmDel === id) { confirmDel = null; render(); } }, 4000); return; }
     confirmDel = null;
@@ -91,6 +95,75 @@ async function save(id, kind, value) {
   toast(kind === "name" ? "Umbenannt" : "Kontostand gespeichert");
   load();
 }
+
+/* ── Kontoprotokoll ── */
+const NORMAL = new Set(["Neues Konto", "Gratis-1000", "Mülleimer", "Trinkgeld", "Plinko", "Spiele-Belohnung", "Blackjack", "Poker", "Roulette", "Crash", "Admin"]);
+const BIG = 20000;
+let logPid = null, logRows = [];
+
+async function loadLog() {
+  const { data, error } = await sb.rpc("admin_log", { p_pin: pin, p_pid: logPid, p_limit: 500 });
+  if (error) {
+    $("#logBody").innerHTML = `<tr><td colspan="5">Protokoll nicht verfügbar – bitte die neue schema.sql ausführen.</td></tr>`;
+    return;
+  }
+  logRows = data || [];
+  renderLog();
+}
+
+const isFlag = (r) => !NORMAL.has(r.via) || (r.via !== "Admin" && Math.abs(r.delta) >= BIG);
+
+function renderLog() {
+  const names = new Map(list.map((p) => [p.id, p.name]));
+  const who = (r) => names.get(r.pid) || r.name || r.pid.slice(0, 8);
+  $("#logFilter").innerHTML = logPid
+    ? `<span class="adm-chip">nur ${escapeHtml(names.get(logPid) || logPid.slice(0, 8))}<button id="logAll" aria-label="Filter entfernen">×</button></span>` : "";
+  const all = $("#logAll"); if (all) all.onclick = () => { logPid = null; loadLog(); };
+  const rows = $("#logFlagOnly").checked ? logRows.filter(isFlag) : logRows;
+  $("#logBody").innerHTML = rows.map((r) => {
+    const t = new Date(r.at).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    const d = Number(r.delta);
+    return `<tr class="${isFlag(r) ? "flag" : ""}">
+      <td>${t}</td>
+      <td><button class="linky" data-pid="${escapeHtml(r.pid)}">${escapeHtml(who(r))}</button></td>
+      <td>${escapeHtml(r.via || "?")}</td>
+      <td class="num ${d >= 0 ? "plus" : "minus"}">${d >= 0 ? "+" : "−"}${euro(Math.abs(d))}</td>
+      <td class="num">${euro(Number(r.new_balance))}</td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="5" class="adm-stats">Noch keine Einträge${$("#logFlagOnly").checked ? " mit Auffälligkeiten" : ""}.</td></tr>`;
+  $("#logBody").querySelectorAll("[data-pid]").forEach((b) => (b.onclick = () => { logPid = b.dataset.pid; loadLog(); }));
+}
+$("#logFlagOnly").addEventListener("change", renderLog);
+$("#logReload").onclick = () => loadLog();
+
+/* ── Lauftext im Hauptmenü ── */
+async function loadBanner() {
+  const { data, error } = await sb.from("site_config").select("banner,snow").eq("id", 1).maybeSingle();
+  if (error) { $("#bannerState").textContent = "nicht verfügbar – schema.sql ausführen"; $("#snowToggle").disabled = true; return; }
+  $("#bannerText").value = data?.banner || "";
+  $("#snowToggle").checked = data?.snow !== false;
+  showBannerState();
+}
+function showBannerState() {
+  const t = $("#bannerText").value.trim();
+  $("#bannerState").textContent = t ? "wird angezeigt" : "ausgeblendet";
+}
+async function saveBanner(text) {
+  const { error } = await sb.rpc("admin_set_banner", { p_pin: pin, p_text: text });
+  if (error) return toast("Speichern fehlgeschlagen: " + error.message);
+  $("#bannerText").value = text;
+  showBannerState();
+  toast(text ? "Lauftext gespeichert" : "Lauftext ausgeblendet");
+}
+$("#bannerText").addEventListener("input", showBannerState);
+$("#bannerSave").onclick = () => saveBanner($("#bannerText").value.trim());
+$("#bannerClear").onclick = () => saveBanner("");
+$("#snowToggle").addEventListener("change", async (e) => {
+  const on = e.target.checked;
+  const { error } = await sb.rpc("admin_set_snow", { p_pin: pin, p_on: on });
+  if (error) { e.target.checked = !on; return toast("Speichern fehlgeschlagen: " + error.message); }
+  toast(on ? "Schneeflocken an" : "Schneeflocken aus");
+});
 
 $("#search").addEventListener("input", render);
 $("#logout").onclick = () => { pin = null; store.set(null); location.reload(); };

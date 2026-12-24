@@ -146,9 +146,21 @@
       // 3d · Plinko und Spiel-Belohnungen (Update Dezember)
       const c3c = add("Plinko & Belohnungen (Vier gewinnt, Schiffe, Schach, Imposter)");
       const pl = await sb.rpc("plinko_drop", { p_id: "verbindungstest", p_bet: 1, p_count: 1 });
-      const gr = await sb.rpc("game_reward", { p_id: "verbindungstest", p_game: "x", p_ref: "x", p_result: "x" });
+      const gr = await sb.rpc("game_payout", { p_game: "x", p_ref: "x", p_players: [] });
       if (pl.error || gr.error) { c3c.bad("Funktionen fehlen: " + (pl.error || gr.error).message, RUN_SQL); return finish(); }
       c3c.ok("Funktionen vorhanden");
+
+      // 3e · Absicherung: Kontostand darf aus dem Browser nicht direkt änderbar sein
+      const c3d = add("Absicherung (Kontostände nur über die Datenbank änderbar)");
+      const hack = await sb.from("profiles").update({ balance: 1 }).eq("id", "verbindungstest-gibt-es-nicht");
+      if (!hack.error) { c3d.bad("Kontostände sind noch frei änderbar", RUN_SQL); return finish(); }
+      c3d.ok("Aktiv");
+
+      // 3f · Lauftext-Speicher
+      const c3e = add("Lauftext im Hauptmenü (site_config)");
+      const bn = await sb.from("site_config").select("banner").eq("id", 1).maybeSingle();
+      if (bn.error) { c3e.bad("Tabelle fehlt", RUN_SQL); return finish(); }
+      c3e.ok("Vorhanden");
 
       // 4 · Schreiben
       const c4 = add("Testraum anlegen und wieder löschen");

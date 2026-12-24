@@ -2,7 +2,7 @@
 import { supabaseConfigured, toast, escapeHtml } from "./common.js";
 import { N, FLEET, shipCells, canPlace, randomFleet, isComplete, fleetStatus, allSunk, isHit, waterAroundSunk, botShot } from "./bslogic.js";
 import { ME, createDuel, joinDuel, loadDuel, listOpen, saveDuel, deleteDuel, watchDuel, mySide, myName } from "./duel.js";
-import { claimReward } from "./rewards.js";
+import { payout } from "./rewards.js";
 
 const $ = (s) => document.querySelector(s);
 const online = supabaseConfigured();
@@ -183,8 +183,12 @@ function leave() {
 function maybeReward() {
   const res = result();
   if (!res || G.shots[me].length < MIN_SHOTS) return;
-  if (mode === "online" && !(row?.p2 && mySide(row))) return;
-  claimReward("bs", mode === "bot" ? botRef : row.id, res.winner === me ? "win" : "lose");
+  if (mode === "bot") return payout("bs", botRef, [{ pid: ME, result: res.winner === me ? "win" : "lose" }]);
+  if (!(row?.p2 && mySide(row))) return;
+  payout("bs", row.id, [
+    { pid: row.p1, name: row.p1_name, result: res.winner === 1 ? "win" : "lose" },
+    { pid: row.p2, name: row.p2_name, result: res.winner === 2 ? "win" : "lose" }
+  ]);
 }
 
 /* ═════════════ Aufstellen ═════════════ */

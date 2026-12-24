@@ -1,7 +1,7 @@
 // Online-Imposter: jede:r spielt am eigenen Handy. Synchronisiert über Supabase.
 import { KATEGORIEN } from "./woerter.js";
 import { getSupabase, supabaseConfigured, clientId, toast, shuffle, showSection, escapeHtml } from "./common.js";
-import { claimReward } from "./rewards.js";
+import { payout } from "./rewards.js";
 
 const $ = (s) => document.querySelector(s);
 const ME = clientId();
@@ -187,7 +187,9 @@ function flushReward() {
   pendingReward = null;
   if (!p || flushedRewards.has(p.ref)) return;
   flushedRewards.add(p.ref);
-  claimReward("imposter", p.ref, (p.winner === "imp") === p.imp ? "win" : "lose");
+  payout("imposter", p.ref, p.players.map((x) => ({
+    pid: x.id, name: x.name, result: (p.winner === "imp") === p.impostors.includes(x.id) ? "win" : "lose"
+  })));
 }
 setInterval(() => { if (pendingReward && Date.now() - pendingReward.at > 20000) flushReward(); }, 2000);
 
@@ -196,7 +198,7 @@ function render() {
   if (r.phase === "result" && r.round?.winner) {
     const ref = S.code + "-" + r.round.n;
     if (r.round.players?.some((p) => p.id === ME) && !flushedRewards.has(ref)) {
-      pendingReward = { ref, winner: r.round.winner, imp: r.round.impostors.includes(ME), at: pendingReward?.ref === ref ? pendingReward.at : Date.now() };
+      pendingReward = { ref, winner: r.round.winner, players: r.round.players, impostors: r.round.impostors, at: pendingReward?.ref === ref ? pendingReward.at : Date.now() };
     }
   } else if (pendingReward) flushReward();
   if (r.round && r.round.n !== S.roundN) { S.roundN = r.round.n; S.flipped = false; }

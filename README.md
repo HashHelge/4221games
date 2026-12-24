@@ -140,6 +140,11 @@ Ein Bot spielt in bekannten Stellungen die Züge der Person aus ihren Lichess-Pa
 - Das Profil hängt am Browser. Wer auf einem anderen Gerät weiterspielen will: Startseite → Profil bearbeiten → „Auf anderem Gerät weiterspielen“ → Link dort öffnen.
 - Bonus und Mülleimer prüft die Datenbank mit der Serverzeit (deutsche Zeit), Auszahlungen werden pro Runde nur einmal gebucht.
 - Wer technisch versiert ist, könnte im Browser die nächste Karte sehen oder am Kontostand drehen. Für ein Büro-Spiel mit Spielgeld ist das in Ordnung.
+- **Absicherung der Kontostände:** Kontostände lassen sich aus dem Browser nicht direkt ändern, nur über die Funktionen der Datenbank (Gratis-1000, Mülleimer, Casino-Abrechnung, Plinko, Belohnungen, Admin). Die Casino-Abrechnung kappt Gewinne passend zu den Einsätzen (Blackjack 8×, Roulette 35×, Crash 499×, Poker nur so viel, wie andere verlieren) und bucht nur Runden der letzten 3 Stunden.
+- **Schneeflocken:** dezente, animierte Flocken auf allen Seiten. An- und ausschalten im Admin-Tool (Häkchen „Schneeflocken auf der Seite anzeigen", Spalte `site_config.snow`). Bei „Bewegung reduzieren" im Betriebssystem bleiben sie automatisch aus.
+- **Lauftext im Hauptmenü:** Über Profil und Bestenliste läuft ein Hinweistext durch. Ändern oder ausblenden im Admin-Tool unter „Lauftext im Hauptmenü“; der Text liegt in der Tabelle `site_config`.
+- **Kontoprotokoll:** Jede Änderung eines Kontostands wird mit Zeit, Betrag und Weg gespeichert. Im Admin-Tool unten unter „Kontoprotokoll“; Auffälliges ist rot markiert.
+- Weiterhin möglich für Leute mit Entwicklertools: Spielergebnisse im Browser des Spielleiters manipulieren oder Karten anderer sehen (der Spielstand liegt offen in der Datenbank). Große Sprünge fallen aber im Protokoll auf.
 - Bei Schiffe versenken liegen die Schiffe beider Seiten in der Datenbank. Wer die Entwicklertools bedienen kann, könnte schummeln – gleiches Prinzip wie oben.
 - Kontostände zurücksetzen (in Supabase, SQL Editor): `update public.profiles set balance = 1000;`
 

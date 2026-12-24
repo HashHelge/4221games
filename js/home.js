@@ -1,4 +1,4 @@
-import { getSupabase, supabaseConfigured, toast } from "./common.js";
+import { getSupabase, supabaseConfigured, toast, BANNER_DEFAULT } from "./common.js";
 import { FLAIRS, myId, localName, localFlair, fetchProfile, saveProfile, imageToAvatar, avatarHtml, nameHtml, euro, leaderboardHtml, transferLink } from "./profile.js";
 
 const $ = (s) => document.querySelector(s);
@@ -83,8 +83,29 @@ async function loadBoard() {
   $("#homeLbList").innerHTML = leaderboardHtml(data || [], myId(), 5);
 }
 
+async function loadBanner() {
+  // Online: der in der Datenbank gespeicherte Text (leer → ausgeblendet).
+  // Übungsmodus oder Tabelle fehlt noch: der Standardtext, damit das Menü schon stimmt.
+  let text = BANNER_DEFAULT;
+  if (supabaseConfigured()) {
+    try {
+      const sb = await getSupabase();
+      const { data, error } = await sb.from("site_config").select("banner").eq("id", 1).maybeSingle();
+      if (!error) text = (data?.banner ?? "").trim();
+    } catch { /* offline: Standardtext */ }
+  }
+  const ticker = $("#ticker");
+  if (!text) { ticker.hidden = true; return; }
+  $("#tickerText").textContent = text;
+  $("#tickerText2").textContent = text;
+  // Tempo an die Länge koppeln, damit langer Text nicht zu schnell durchläuft
+  ticker.style.setProperty("--ticker-dur", Math.max(24, Math.round(text.length * 0.22)) + "s");
+  ticker.hidden = false;
+}
+
 (async () => {
   renderCard();
+  loadBanner();
   try { profile = await fetchProfile(); } catch { /* offline */ }
   renderCard();
   loadBoard();

@@ -558,7 +558,7 @@ create table if not exists public.game_rewards (
   primary key (ref, pid)
 );
 
-create or replace function public.game_reward(p_id text, p_game text, p_ref text, p_result text) returns jsonb language plpgsql as $$
+create or replace function public.game_reward(p_id text, p_game text, p_ref text, p_result text) returns jsonb language plpgsql security definer set search_path = public as $$
 declare
   amt integer := case p_result when 'win' then 250 when 'lose' then 100 when 'draw' then 175 else 0 end;
   today date := (now() at time zone 'Europe/Berlin')::date;
@@ -574,6 +574,52 @@ begin
   update public.profiles set balance = balance + amt where id = p_id returning balance into b;
   return jsonb_build_object('ok', true, 'amount', amt, 'balance', b, 'left', lim - used - 1);
 end $$;
+
+-- Auszahlung für alle Spieler einer Runde (jeder Browser darf sie anstoßen, gebucht wird pro Person nur einmal).
+-- p_players: [{"pid": "...", "name": "Anna", "result": "win"|"lose"|"draw"}]
+-- Wer noch kein Konto hat, bekommt eins (1.000 € Startguthaben) – so kommt das Geld immer an.
+create or replace function public.game_payout(p_game text, p_ref text, p_players jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  today date := (now() at time zone 'Europe/Berlin')::date;
+  lim integer := case p_game when 'imposter' then 20 else 10 end;
+  p jsonb; v_pid text; v_res text; amt integer; used integer; prev integer; why text; created boolean;
+  out jsonb := '[]'::jsonb;
+begin
+  if p_game not in ('schach', 'c4', 'bs', 'imposter') or p_ref is null or length(p_ref) > 80
+     or jsonb_typeof(p_players) <> 'array' or jsonb_array_length(p_players) > 16 then
+    return jsonb_build_object('ok', false, 'why', 'input');
+  end if;
+  for p in select value from jsonb_array_elements(p_players) loop
+    v_pid := p->>'pid'; v_res := p->>'result';
+    amt := case v_res when 'win' then 250 when 'lose' then 100 when 'draw' then 175 else 0 end;
+    if v_pid is null or amt = 0 then continue; end if;
+    created := false;
+    select r.amount into prev from public.game_rewards r where r.ref = p_ref and r.pid = v_pid;
+    if found then
+      why := 'paid'; amt := prev;
+    else
+      insert into public.profiles (id, name) values (v_pid, left(coalesce(nullif(trim(p->>'name'), ''), 'Spieler'), 24))
+        on conflict (id) do nothing;
+      created := found;
+      select count(*) into used from public.game_rewards r where r.pid = v_pid and r.game = p_game and r.day = today;
+      if used >= lim then
+        why := 'limit'; amt := 0;
+      else
+        insert into public.game_rewards (ref, pid, game, amount, day) values (p_ref, v_pid, p_game, amt, today) on conflict do nothing;
+        if found then
+          update public.profiles set balance = balance + amt where id = v_pid;
+        else
+          select r.amount into amt from public.game_rewards r where r.ref = p_ref and r.pid = v_pid;
+        end if;
+        why := 'paid';
+      end if;
+    end if;
+    out := out || jsonb_build_object('pid', v_pid, 'name', p->>'name', 'result', v_res, 'amount', amt, 'why', why, 'new', created);
+  end loop;
+  return jsonb_build_object('ok', true, 'limit', lim, 'players', out);
+end $$;
+grant execute on function public.game_payout(text, text, jsonb) to anon, authenticated;
 
 grant select, insert, update, delete on public.duel_games to anon, authenticated;
 grant select on public.game_rewards to anon, authenticated;
@@ -601,3 +647,196 @@ end $$;
 
 -- Optional: alte Zweier-Spiele aufräumen
 -- delete from public.duel_games where updated_at < now() - interval '7 days';
+
+-- ═════════════════════════════════════════════════════════════
+-- Absicherung (Stufe 1, Dezember 2026)
+-- • Kontostände lassen sich aus dem Browser nicht mehr direkt ändern,
+--   nur noch über die Funktionen hier (Gratis-1000, Mülleimer, Casino-Abrechnung, Plinko, Belohnungen, Admin).
+-- • Die Casino-Abrechnung prüft Obergrenzen passend zu den Einsätzen.
+-- • Jede Kontoänderung landet im Protokoll public.balance_log (lesbar im Admin-Tool).
+-- Muss am Ende der Datei stehen, damit es die offenen Rechte von oben wieder einschränkt.
+-- ═════════════════════════════════════════════════════════════
+
+-- 1) Profile: Browser darf nur Name, Emoji und Bild setzen; löschen nur über das Admin-Tool
+revoke insert, update, delete on public.profiles from anon, authenticated;
+grant insert (id, name, flair, avatar) on public.profiles to anon, authenticated;
+grant update (name, flair, avatar)     on public.profiles to anon, authenticated;
+revoke insert, update, delete on public.bj_payouts from anon, authenticated;
+
+-- 2) Protokoll
+create table if not exists public.balance_log (
+  id          bigserial primary key,
+  at          timestamptz not null default now(),
+  pid         text not null,
+  name        text,
+  old_balance bigint,
+  new_balance bigint,
+  delta       bigint,
+  via         text
+);
+create index if not exists balance_log_pid on public.balance_log (pid, at desc);
+create index if not exists balance_log_at  on public.balance_log (at desc);
+alter table public.balance_log enable row level security;   -- keine Policy: nur Admin-Funktion liest
+revoke all on public.balance_log from anon, authenticated;
+
+create or replace function public.balance_via() returns text language sql stable as $$
+  select coalesce(
+    nullif(current_setting('app.via', true), ''),
+    case regexp_replace(coalesce(current_setting('request.path', true), ''), '^.*/', '')
+      when 'bj_claim'          then 'Gratis-1000'
+      when 'bj_trash'          then 'Mülleimer'
+      when 'casino_tip'        then 'Trinkgeld'
+      when 'plinko_drop'       then 'Plinko'
+      when 'game_payout'       then 'Spiele-Belohnung'
+      when 'game_reward'       then 'Spiele-Belohnung'
+      when 'admin_set_balance' then 'Admin'
+      when 'profiles'          then 'Neues Konto'
+      when ''                  then 'Supabase-Dashboard / SQL'
+      else regexp_replace(current_setting('request.path', true), '^.*/', '')
+    end)
+$$;
+
+create or replace function public.balance_log_trg() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    insert into public.balance_log (pid, name, old_balance, new_balance, delta, via)
+    values (new.id, new.name, null, new.balance, new.balance, 'Neues Konto');
+  elsif new.balance is distinct from old.balance then
+    insert into public.balance_log (pid, name, old_balance, new_balance, delta, via)
+    values (new.id, new.name, old.balance, new.balance, new.balance::bigint - old.balance, public.balance_via());
+  end if;
+  return null;
+end $$;
+drop trigger if exists profiles_balance_log on public.profiles;
+create trigger profiles_balance_log after insert or update of balance on public.profiles
+  for each row execute function public.balance_log_trg();
+
+-- 3) Casino-Abrechnung mit Plausibilitätsprüfung
+--    Rundennummern: Blackjack = Zeit in ms, sonst ms*10 + Spiel (1/2 Poker, 3 Roulette, 4 Crash)
+create or replace function public.bj_settle(p_round bigint, p_deltas jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_game text; ms bigint; r record; bets bigint; bal integer; lo bigint; hi bigint; d bigint;
+  pos bigint := 0; neg bigint := 0;
+begin
+  v_game := case when p_round < 10000000000000 then 'Blackjack'
+               when p_round % 10 in (1, 2) then 'Poker'
+               when p_round % 10 = 3 then 'Roulette'
+               when p_round % 10 = 4 then 'Crash' end;
+  ms := case when v_game = 'Blackjack' then p_round else p_round / 10 end;
+  if v_game is null or jsonb_typeof(p_deltas) <> 'object'
+     or ms < extract(epoch from now() - interval '3 hours') * 1000
+     or ms > extract(epoch from now() + interval '5 minutes') * 1000 then
+    return;   -- unbekannte, uralte oder zukünftige Runde: nichts buchen
+  end if;
+  perform set_config('app.via', v_game, true);
+
+  if v_game = 'Poker' then
+    -- Poker ist ein Nullsummenspiel: niemand gewinnt mehr, als andere verlieren
+    for r in select key, value::bigint as delta from jsonb_each_text(p_deltas) loop
+      if not exists (select 1 from public.profiles where id = r.key) then continue; end if;
+      if r.delta > 0 then pos := pos + r.delta; else neg := neg - r.delta; end if;
+    end loop;
+    if pos > neg then return; end if;
+  end if;
+
+  for r in select key, value::bigint as delta from jsonb_each_text(p_deltas) loop
+    d := r.delta;
+    if not exists (select 1 from public.profiles where id = r.key) then continue; end if;
+    if v_game <> 'Poker' then
+      select balance into bal from public.profiles where id = r.key;
+      if bal is null then continue; end if;
+      if v_game = 'Blackjack' then          -- Einsatz pro Platz; Split + Verdoppeln: höchstens 8-fach
+        select coalesce(sum(m), 0) into bets from (select max(amount) m from public.bj_actions
+          where round = p_round and pid = r.key and type = 'bet' group by seat) x;
+        lo := -8; hi := 8;
+      elsif v_game = 'Roulette' then        -- Chips werden addiert; Plein zahlt 35:1
+        select coalesce(sum(amount), 0) into bets from public.casino_actions
+          where casino_actions.game = 'roulette' and round = p_round and pid = r.key and type = 'bet';
+        lo := -1; hi := 35;
+      else                                -- Crash: letzter Einsatz zählt, höchstens 500x
+        select coalesce(max(amount), 0) into bets from public.casino_actions
+          where casino_actions.game = 'crash' and round = p_round and pid = r.key and type = 'bet';
+        lo := -1; hi := 499;
+      end if;
+      bets := least(bets, greatest(bal, 0));
+      d := greatest(lo * bets, least(hi * bets, d));
+    end if;
+    insert into public.bj_payouts (round, pid, delta) values (p_round, r.key, d) on conflict do nothing;
+    if found then
+      update public.profiles set balance = greatest(0, least(2000000000, balance::bigint + d))::integer where id = r.key;
+    end if;
+  end loop;
+end $$;
+grant execute on function public.bj_settle(bigint, jsonb) to anon, authenticated;
+
+-- 4) Alle Funktionen, die Geld bewegen, laufen mit den Rechten der Datenbank
+alter function public.bj_claim(text)                   security definer set search_path = public;
+alter function public.bj_trash(text)                   security definer set search_path = public;
+alter function public.casino_tip(text)                 security definer set search_path = public;
+alter function public.plinko_drop(text, integer, integer) security definer set search_path = public;
+
+-- Admin-Änderungen im Protokoll eindeutig als „Admin“ markieren
+create or replace function public.admin_set_balance(p_pin text, p_id text, p_balance integer) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.admin_ok(p_pin) then raise exception 'Falsche PIN'; end if;
+  perform set_config('app.via', 'Admin', true);
+  update public.profiles set balance = greatest(0, p_balance) where id = p_id;
+end $$;
+
+-- 5) Protokoll fürs Admin-Tool
+create or replace function public.admin_log(p_pin text, p_pid text default null, p_limit integer default 300)
+returns setof public.balance_log
+language plpgsql security definer set search_path = public stable as $$
+begin
+  if not public.admin_ok(p_pin) then raise exception 'Falsche PIN'; end if;
+  return query select * from public.balance_log
+    where p_pid is null or pid = p_pid
+    order by at desc, id desc limit least(greatest(p_limit, 1), 2000);
+end $$;
+grant execute on function public.admin_log(text, text, integer) to anon, authenticated;
+
+-- ═════════════════════════════════════════════════════════════
+-- Lauftext (Marquee) im Hauptmenü (Dezember 2026)
+-- Eine Zeile, von allen lesbar, änderbar nur über das Admin-Tool.
+-- ═════════════════════════════════════════════════════════════
+create table if not exists public.site_config (
+  id         integer primary key default 1,
+  banner     text not null default '',
+  snow       boolean not null default true,
+  updated_at timestamptz not null default now(),
+  constraint site_config_single check (id = 1)
+);
+-- Falls die Tabelle aus einem früheren Durchlauf schon besteht: Spalte nachrüsten
+alter table public.site_config add column if not exists snow boolean not null default true;
+-- Starttext nur beim allerersten Mal setzen; spätere Durchläufe lassen ihn in Ruhe
+insert into public.site_config (id, banner) values
+  (1, 'Liebes Team 4221, 2027 steht vor der Tür! Ich wünsche euch allen ein frohes neues Jahr und dass ihr all eure Ziele für dieses Jahr erreicht. Auch 2027 ist einiges für 4221-Games geplant — falls ihr Vorschläge habt, schickt sie mir gerne privat bei Teams. Und vergesst auf keinen Fall, den DDV anzusprechen! 👆🏻 Gruß Helge')
+  on conflict (id) do nothing;
+
+grant select on public.site_config to anon, authenticated;
+alter table public.site_config enable row level security;
+drop policy if exists "open read" on public.site_config;
+create policy "open read" on public.site_config for select to anon, authenticated using (true);
+
+-- Ändern nur mit Admin-PIN
+create or replace function public.admin_set_banner(p_pin text, p_text text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.admin_ok(p_pin) then raise exception 'Falsche PIN'; end if;
+  insert into public.site_config (id, banner) values (1, left(coalesce(p_text, ''), 400))
+    on conflict (id) do update set banner = excluded.banner, updated_at = now();
+end $$;
+grant execute on function public.admin_set_banner(text, text) to anon, authenticated;
+
+-- Schneeflocken an/aus (nur mit Admin-PIN)
+create or replace function public.admin_set_snow(p_pin text, p_on boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.admin_ok(p_pin) then raise exception 'Falsche PIN'; end if;
+  insert into public.site_config (id, snow) values (1, coalesce(p_on, false))
+    on conflict (id) do update set snow = excluded.snow, updated_at = now();
+end $$;
+grant execute on function public.admin_set_snow(text, boolean) to anon, authenticated;

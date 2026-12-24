@@ -1,5 +1,10 @@
 import { SUPABASE_URL, SUPABASE_KEY } from "./config.js";
 
+// Lauftext im Hauptmenü, wenn die Datenbank (noch) keinen hat oder im Übungsmodus.
+// Dauerhaft ändern lässt er sich im Admin-Tool.
+export const BANNER_DEFAULT =
+  "Liebes Team 4221, 2027 steht vor der Tür! Ich wünsche euch allen ein frohes neues Jahr und dass ihr all eure Ziele für dieses Jahr erreicht. Auch 2027 ist einiges für 4221-Games geplant — falls ihr Vorschläge habt, schickt sie mir gerne privat bei Teams. Und vergesst auf keinen Fall, den DDV anzusprechen! 👆🏻 Gruß Helge";
+
 let client = null;
 
 export function supabaseConfigured() {

@@ -232,6 +232,41 @@ input[type=text]:focus { border-color: var(--accent); }
 .pavatar.sm { --s: 28px; } .pavatar.md { --s: 36px; } .pavatar.lg { --s: 56px; } .pavatar.xl { --s: 96px; }
 .flair { font-size: .95em; }
 
+/* ── Lauftext (Marquee) im Hauptmenü ── */
+.ticker {
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  margin: 0 0 14px;
+}
+.ticker-track {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  will-change: transform;
+  animation: ticker var(--ticker-dur, 40s) linear infinite;
+}
+.ticker:hover .ticker-track,
+.ticker:focus-within .ticker-track { animation-play-state: paused; }
+.ticker-text {
+  padding: 12px 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+}
+/* Abstand zwischen den beiden Kopien, damit der Übergang nahtlos ist */
+.ticker-text::after { content: ""; display: inline-block; width: 4rem; }
+@keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .ticker { overflow-x: auto; }
+  .ticker-track { animation: none; white-space: normal; }
+  #tickerText2 { display: none; }
+  .ticker-text { white-space: normal; }
+  .ticker-text::after { display: none; }
+}
+
 .home-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
 @media (max-width: 760px) { .home-top { grid-template-columns: minmax(0, 1fr); } }
 .profile-card, .lb-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
@@ -271,3 +306,30 @@ input[type=text]:focus { border-color: var(--accent); }
 .c4-glyph { display: inline-grid; grid-template-columns: repeat(2, 14px); gap: 4px; }
 .c4-glyph i { width: 14px; height: 14px; border-radius: 50%; background: #e53935; }
 .c4-glyph i:nth-child(2), .c4-glyph i:nth-child(3) { background: #fbc02d; }
+
+/* ---------- Auszahlungs-Karte nach einer Partie (js/rewards.js) ---------- */
+.payout {
+  position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  width: min(340px, calc(100vw - 32px)); z-index: 45;
+  background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 18px 48px var(--shadow); padding: 14px 16px 12px;
+  opacity: 0; transform: translateY(16px); transition: opacity .25s, transform .25s;
+}
+.payout.show { opacity: 1; transform: none; }
+.po-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.po-x { background: none; border: 0; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; padding: 0 2px; }
+.po-x:hover { color: var(--text); }
+.po-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.po-list li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; padding: 6px 8px; border-radius: 8px; }
+.po-list li.me { background: var(--surface-2); }
+.po-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.po-name small { color: var(--muted); font-weight: 400; }
+.po-res { font-size: 12px; color: var(--muted); }
+.po-list li.win .po-res { color: var(--accent); }
+.po-amt { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--accent); }
+.po-amt.none { color: var(--muted); font-size: 12px; font-family: var(--font); }
+.po-foot { margin: 8px 8px 0; font-size: 13px; color: var(--muted); }
+.po-foot b { color: var(--text); font-variant-numeric: tabular-nums; }
+.po-err { margin: 0; font-size: 14px; color: var(--danger); }
+@media (max-width: 560px) { .payout { right: 16px; left: 16px; width: auto; } }
+@media (prefers-reduced-motion: reduce) { .payout { transition: none; } }
