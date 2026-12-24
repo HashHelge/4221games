@@ -159,6 +159,8 @@ Ein Bot spielt in bekannten Stellungen die Züge der Person aus ihren Lichess-Pa
 
 ## Admin-Tool
 
+Du kannst einen Spieler **zum Admin ernennen** (Knopf „Zum Admin machen"). Er bekommt dann ein 🔑 neben dem Flair und im Hauptmenü einen Button zum Admin-Tool – die PIN muss er trotzdem eingeben.
+
 Unter `…/admin.html` (nirgends verlinkt) kannst du Konten umbenennen, den Kontostand ändern, Konten löschen, **Spieler vom Tisch werfen** (Knopf „Vom Tisch" – entfernt jemanden von Blackjack- und Poker-Plätzen, falls er den Platz blockiert, z. B. nach zugeklapptem Laptop). Mit „Nachricht" schickst du einem Spieler ein Popup, das er beim nächsten Öffnen sieht.
 
 **PIN einrichten** – einmalig im Supabase SQL Editor (nicht in die schema.sql schreiben, die liegt öffentlich auf GitHub):

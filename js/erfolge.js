@@ -26,7 +26,8 @@ function render() {
       const done = v >= need;
       const pct = Math.max(0, Math.min(100, (v / need) * 100));
       const equipped = prof?.title === title;
-      return `<div class="ach-row${done ? " done" : ""}">
+      const tip = howText(a, need) + (done ? "" : `  (noch ${fmtVal(need - v, a.fmt)})`);
+      return `<div class="ach-row${done ? " done" : ""}" data-tip="${escapeHtml(tip)}">
         <div class="ach-info">
           <div class="ach-title">${done ? "🏅 " : ""}${escapeHtml(title)}${equipped ? ` <span class="ach-eq">angelegt</span>` : ""}</div>
           <div class="ach-need">${done ? "geschafft" : fmtVal(v, a.fmt) + " / " + fmtVal(need, a.fmt)}</div>
@@ -41,6 +42,16 @@ function render() {
   }).join("");
   $("#list").innerHTML = html;
   $("#list").querySelectorAll("[data-title]").forEach((b) => (b.onclick = () => setTitle(b.dataset.title)));
+}
+
+// Klartext: was muss man für diesen Rang tun?
+function howText(a, need) {
+  const val = fmtVal(need, a.fmt);
+  if (a.key === "plinko_balls") return `Wirf insgesamt ${val} bei Plinko.`;
+  if (a.key === "imposter_wins") return `Gewinne ${val} mit dem Gewinnerteam bei Imposter.`;
+  if (a.fmt === "money") return `Gewinne insgesamt ${val} in ${a.game}.`;
+  if (a.fmt === "mult") return `Zahle bei Crash mit mindestens ${val} aus.`;
+  return `Gewinne ${val} in ${a.game}.`;
 }
 
 async function setTitle(title) {

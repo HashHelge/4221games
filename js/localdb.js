@@ -37,7 +37,7 @@ function emit(table, type, row) {
 }
 
 function defaults(t) {
-  if (t === "profiles") return { flair: null, avatar: null, balance: 1000, last_claim: period(), trash_day: null, trash_count: 0, frame: "", card_back: "", chess_board: "", banner_until: null, title: "", created_at: iso(), updated_at: iso() };
+  if (t === "profiles") return { flair: null, avatar: null, balance: 1000, last_claim: period(), trash_day: null, trash_count: 0, frame: "", card_back: "", chess_board: "", banner_until: null, title: "", is_admin: false, created_at: iso(), updated_at: iso() };
   if (SEATS_T.includes(t)) return { sat_at: iso(), last_seen: iso() };
   if (t === "bj_actions" || t === "pk_actions" || t === "casino_actions") return { id: uid(), created_at: iso(), data: null };
   if (t === "casino_present") return { last_seen: iso() };

@@ -923,6 +923,7 @@ create table if not exists public.inventory (
 alter table public.inventory enable row level security;
 revoke all on public.inventory from anon, authenticated;
 grant select on public.inventory to anon, authenticated;
+drop policy if exists "open read" on public.inventory;
 create policy "open read" on public.inventory for select to anon, authenticated using (true);
 
 -- Katalog mit Preisen (eine Quelle für Server und Seite)
@@ -1215,3 +1216,19 @@ begin
   return jsonb_build_object('ok', true, 'limit', lim, 'players', out);
 end $$;
 grant execute on function public.game_payout(text, text, jsonb) to anon, authenticated;
+
+-- ═════════════════════════════════════════════════════════════
+-- Admin-Rang (Dezember 2026): ein Spieler kann zum Admin ernannt werden.
+-- Er sieht dann im Menü den Admin-Tool-Knopf und trägt einen 🔑 neben dem Flair.
+-- Das eigentliche Admin-Tool verlangt weiterhin die PIN.
+-- ═════════════════════════════════════════════════════════════
+alter table public.profiles add column if not exists is_admin boolean not null default false;
+
+create or replace function public.admin_set_admin(p_pin text, p_id text, p_on boolean) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.admin_ok(p_pin) then raise exception 'Falsche PIN'; end if;
+  update public.profiles set is_admin = coalesce(p_on, false) where id = p_id;
+  return jsonb_build_object('ok', true);
+end $$;
+grant execute on function public.admin_set_admin(text, text, boolean) to anon, authenticated;

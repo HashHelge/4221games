@@ -98,7 +98,7 @@ export function avatarHtml(p, cls = "") {
 }
 
 export function nameHtml(p) {
-  return `${escapeHtml(p?.name || "?")}${p?.flair ? ` <span class="flair">${escapeHtml(p.flair)}</span>` : ""}${p?.title ? ` <span class="ptitle">${escapeHtml(p.title)}</span>` : ""}`;
+  return `${escapeHtml(p?.name || "?")}${p?.flair ? ` <span class="flair">${escapeHtml(p.flair)}</span>` : ""}${p?.is_admin ? ` <span class="flair" title="Admin">🔑</span>` : ""}${p?.title ? ` <span class="ptitle">${escapeHtml(p.title)}</span>` : ""}`;
 }
 
 export const euro = (n) => (Number(n) || 0).toLocaleString("de-DE") + " €";

@@ -51,6 +51,7 @@ function render() {
         <button class="btn" data-do="balance">Kontostand</button>
         <button class="btn" data-do="kick">Vom Tisch</button>
         <button class="btn" data-do="msg">Nachricht</button>
+        <button class="btn${p.is_admin ? " primary" : ""}" data-do="admin">${p.is_admin ? "Admin entfernen" : "Zum Admin machen"}</button>
         <button class="btn" data-do="log">Protokoll</button>
         <button class="btn ${confirmDel === p.id ? "primary" : "danger"}" data-do="delete">${confirmDel === p.id ? "Wirklich löschen?" : "Löschen"}</button>
       </div>
@@ -81,6 +82,13 @@ function render() {
 async function action(id, what) {
   if (what === "cancel") { editing = null; return render(); }
   if (what === "log") { logPid = id; loadLog(); $("#logSec").scrollIntoView({ behavior: "smooth" }); return; }
+  if (what === "admin") {
+    const p = list.find((x) => x.id === id);
+    const { data, error } = await sb.rpc("admin_set_admin", { p_pin: pin, p_id: id, p_on: !p?.is_admin });
+    if (error || !data?.ok) return toast("Fehlgeschlagen: " + (error?.message || ""));
+    toast(!p?.is_admin ? "Ist jetzt Admin 🔑" : "Admin-Rang entfernt");
+    return load();
+  }
   if (what === "kick") {
     const { data, error } = await sb.rpc("admin_kick", { p_pin: pin, p_id: id });
     if (error) return toast("Fehlgeschlagen: " + error.message);
